@@ -191,39 +191,26 @@ const getPercentage = (count, total) => {
     return Math.round((count / total) * 100);
 };
 
-// Generate SVG donut chart with glow effect
-const generateDonutSVG = (data, total, size = 150, strokeWidth = 25) => {
-    const radius = (size - strokeWidth) / 2;
-    const center = size / 2;
-    let currentAngle = 0;
-    let paths = [];
-    
-    data.forEach((item) => {
+// Generate SVG donut chart with cumulative offset
+const generateDonutSVG = (data, total) => {
+    const circumference = 2 * Math.PI * 45;
+    let offset = 0;
+
+    return data.map(item => {
         const percentage = getPercentage(item.count, total);
-        const angle = (percentage / 100) * 2 * Math.PI;
-        const startAngle = currentAngle;
-        const endAngle = currentAngle + angle;
-        currentAngle = endAngle;
-        
-        const x1 = center + radius * Math.cos(startAngle - Math.PI / 2);
-        const y1 = center + radius * Math.sin(startAngle - Math.PI / 2);
-        const x2 = center + radius * Math.cos(endAngle - Math.PI / 2);
-        const y2 = center + radius * Math.sin(endAngle - Math.PI / 2);
-        
-        const largeArc = angle > Math.PI ? 1 : 0;
-        
-        const d = `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`;
-        paths.push({
-            d: d,
-            color: item.color,
-            percentage: percentage,
-            label: item.label,
-            count: item.count,
-            icon: item.icon || '📊'
-        });
+        const dash = (percentage / 100) * circumference;
+
+        const result = {
+            ...item,
+            percentage,
+            dash,
+            offset
+        };
+
+        offset += dash;
+
+        return result;
     });
-    
-    return paths;
 };
 
 // Get max revenue for chart scaling
@@ -474,7 +461,9 @@ const user = computed(() => {
                             <div v-if="orderStatusData.length > 0" class="flex flex-col items-center">
                                 <div class="relative" style="width: 100px; height: 100px;">
                                     <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                                        <!-- Background circle -->
                                         <circle cx="60" cy="60" r="45" fill="none" stroke="#f3f4f6" stroke-width="18"/>
+                                        <!-- Donut segments with cumulative offset -->
                                         <circle
                                             v-for="(item, index) in generateDonutSVG(orderStatusData, orderTotal)"
                                             :key="index"
@@ -485,8 +474,8 @@ const user = computed(() => {
                                             :stroke="item.color"
                                             stroke-width="18"
                                             stroke-linecap="round"
-                                            :stroke-dasharray="`${(item.percentage / 100) * 2 * Math.PI * 45} ${2 * Math.PI * 45}`"
-                                            :stroke-dashoffset="0"
+                                            :stroke-dasharray="`${item.dash} ${2 * Math.PI * 45}`"
+                                            :stroke-dashoffset="-item.offset"
                                             class="transition-all duration-1000"
                                         />
                                     </svg>
@@ -523,7 +512,9 @@ const user = computed(() => {
                             <div v-if="paymentStatusData.length > 0" class="flex flex-col items-center">
                                 <div class="relative" style="width: 100px; height: 100px;">
                                     <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                                        <!-- Background circle -->
                                         <circle cx="60" cy="60" r="45" fill="none" stroke="#f3f4f6" stroke-width="18"/>
+                                        <!-- Donut segments with cumulative offset -->
                                         <circle
                                             v-for="(item, index) in generateDonutSVG(paymentStatusData, paymentTotal)"
                                             :key="index"
@@ -534,8 +525,8 @@ const user = computed(() => {
                                             :stroke="item.color"
                                             stroke-width="18"
                                             stroke-linecap="round"
-                                            :stroke-dasharray="`${(item.percentage / 100) * 2 * Math.PI * 45} ${2 * Math.PI * 45}`"
-                                            :stroke-dashoffset="0"
+                                            :stroke-dasharray="`${item.dash} ${2 * Math.PI * 45}`"
+                                            :stroke-dashoffset="-item.offset"
                                             class="transition-all duration-1000"
                                         />
                                     </svg>

@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -29,19 +30,13 @@ class Order extends Model
         'payment_status',
         'order_status',
         'items',
-        'delivery_time',
+        'delivery_time'
     ];
 
     protected $casts = [
         'items' => 'array',
-        'subtotal' => 'decimal:2',
-        'shipping' => 'decimal:2',
-        'total' => 'decimal:2',
-        'total_items' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'deleted_at' => 'datetime',
     ];
-
-    public static function generateOrderNumber()
-    {
-        return 'ORD-' . date('Ymd') . '-' . strtoupper(uniqid());
-    }
 }

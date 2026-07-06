@@ -115,10 +115,7 @@ onMounted(() => {
 });
 
 const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD'
-    }).format(price);
+    return 'BDT ' + parseFloat(price).toFixed(2);
 };
 
 const placeOrder = async () => {
@@ -335,7 +332,7 @@ const closeModal = () => {
                                             v-model="formData.phone"
                                             type="tel" 
                                             class="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300" 
-                                            placeholder="+1 234 567 890"
+                                            placeholder="+880 1XXX-XXXXXX"
                                             required
                                         >
                                     </div>
@@ -356,7 +353,7 @@ const closeModal = () => {
                                                 v-model="formData.city"
                                                 type="text" 
                                                 class="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300" 
-                                                placeholder="New York"
+                                                placeholder="Sylhet"
                                                 required
                                             >
                                         </div>
@@ -366,7 +363,7 @@ const closeModal = () => {
                                                 v-model="formData.state"
                                                 type="text" 
                                                 class="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300" 
-                                                placeholder="NY"
+                                                placeholder="Sylhet"
                                                 required
                                             >
                                         </div>
@@ -376,7 +373,7 @@ const closeModal = () => {
                                                 v-model="formData.zipCode"
                                                 type="text" 
                                                 class="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300" 
-                                                placeholder="10001"
+                                                placeholder="3100"
                                                 required
                                             >
                                         </div>

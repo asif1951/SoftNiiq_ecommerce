@@ -85,6 +85,22 @@ const editReviewData = ref({
 const isEditing = ref(false);
 const editHoverRating = ref(0);
 
+// Toast notification
+const toastMessage = ref('');
+const toastType = ref('success');
+const showToastFlag = ref(false);
+
+// Show toast notification
+const showToast = (message, type = 'success') => {
+    toastMessage.value = message;
+    toastType.value = type;
+    showToastFlag.value = true;
+    
+    setTimeout(() => {
+        showToastFlag.value = false;
+    }, 3000);
+};
+
 // Helper function to get full image URL
 const getImageUrl = (imagePath) => {
     if (!imagePath) return null;
@@ -255,22 +271,16 @@ const viewDetails = (product) => {
     router.get(`/product/${product.id}`);
 };
 
-// Star ratings for reviews - GOLD color for selected
-const getStarClass = (index, rating, hover = false) => {
-    const currentRating = hover ? hoverRating.value : rating;
-    if (index < currentRating) {
-        return 'text-yellow-400';
-    }
-    return 'text-gray-300';
+// Star ratings for reviews - Fix: Priority to hover, then selected rating
+const getStarClass = (index, rating) => {
+    const currentRating = hoverRating.value > 0 ? hoverRating.value : rating;
+    return index <= currentRating ? 'text-yellow-400' : 'text-gray-400';
 };
 
-// Star ratings for edit reviews
-const getEditStarClass = (index, rating, hover = false) => {
-    const currentRating = hover ? editHoverRating.value : rating;
-    if (index < currentRating) {
-        return 'text-yellow-400';
-    }
-    return 'text-gray-300';
+// Star ratings for edit reviews - Fix: Priority to hover, then selected rating
+const getEditStarClass = (index, rating) => {
+    const currentRating = editHoverRating.value > 0 ? editHoverRating.value : rating;
+    return index <= currentRating ? 'text-yellow-400' : 'text-gray-400';
 };
 
 // Set rating
@@ -432,6 +442,7 @@ const updateReview = async () => {
             onSuccess: () => {
                 isSubmitting.value = false;
                 reviewSuccess.value = 'Review updated successfully!';
+                showToast('✅ Review updated successfully!', 'success');
                 reviewError.value = '';
                 cancelEdit();
                 
@@ -441,12 +452,14 @@ const updateReview = async () => {
             },
             onError: (errors) => {
                 reviewError.value = errors.message || 'Failed to update review. Please try again.';
+                showToast('❌ ' + (errors.message || 'Failed to update review'), 'error');
                 reviewSuccess.value = '';
                 isSubmitting.value = false;
             }
         });
     } catch (error) {
         reviewError.value = 'Failed to update review. Please try again.';
+        showToast('❌ Failed to update review', 'error');
         reviewSuccess.value = '';
         isSubmitting.value = false;
     }
@@ -456,23 +469,27 @@ const updateReview = async () => {
 const submitReview = async () => {
     if (!isLoggedIn.value) {
         reviewError.value = 'Please login to submit a review.';
+        showToast('⚠️ Please login to submit a review', 'error');
         reviewSuccess.value = '';
         return;
     }
 
     if (hasUserReviewed.value) {
         reviewError.value = 'You have already reviewed this product.';
+        showToast('⚠️ You have already reviewed this product', 'error');
         reviewSuccess.value = '';
         return;
     }
 
     if (newReview.value.rating === 0) {
         reviewError.value = 'Please select a rating';
+        showToast('⚠️ Please select a rating', 'error');
         reviewSuccess.value = '';
         return;
     }
     if (!newReview.value.comment.trim()) {
         reviewError.value = 'Please enter your review comment';
+        showToast('⚠️ Please enter your review comment', 'error');
         reviewSuccess.value = '';
         return;
     }
@@ -490,6 +507,7 @@ const submitReview = async () => {
                 newReview.value = { rating: 0, comment: '' };
                 isSubmitting.value = false;
                 reviewSuccess.value = 'Your review has been submitted successfully!';
+                showToast('✅ Your review has been submitted successfully!', 'success');
                 reviewError.value = '';
                 hasUserReviewed.value = true;
                 
@@ -508,9 +526,11 @@ const submitReview = async () => {
             onError: (errors) => {
                 if (errors.message && errors.message.includes('already reviewed')) {
                     reviewError.value = 'You have already reviewed this product.';
+                    showToast('⚠️ You have already reviewed this product', 'error');
                     hasUserReviewed.value = true;
                 } else {
                     reviewError.value = errors.message || 'Failed to submit review. Please try again.';
+                    showToast('❌ ' + (errors.message || 'Failed to submit review'), 'error');
                 }
                 reviewSuccess.value = '';
                 isSubmitting.value = false;
@@ -518,6 +538,7 @@ const submitReview = async () => {
         });
     } catch (error) {
         reviewError.value = 'Failed to submit review. Please try again.';
+        showToast('❌ Failed to submit review', 'error');
         reviewSuccess.value = '';
         isSubmitting.value = false;
     }
@@ -779,7 +800,7 @@ onUnmounted(() => {
                             <h2 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">Customer Reviews</h2>
                             <div class="flex items-center gap-2 sm:gap-3 mt-1 sm:mt-2">
                                 <div class="flex items-center gap-0.5 sm:gap-1">
-                                    <svg v-for="i in 5" :key="i" class="w-4 h-4 sm:w-5 sm:h-5" :class="i <= Math.round(averageRating) ? 'text-yellow-400' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
+                                    <svg v-for="i in 5" :key="i" class="w-4 h-4 sm:w-5 sm:h-5" :class="i <= Math.round(averageRating) ? 'text-yellow-400' : 'text-gray-400'" fill="currentColor" viewBox="0 0 20 20">
                                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                     </svg>
                                 </div>
@@ -823,7 +844,7 @@ onUnmounted(() => {
                                         class="focus:outline-none transition-colors duration-150"
                                         :disabled="isSubmitting"
                                     >
-                                        <svg class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" :class="getStarClass(i, newReview.rating, true)" fill="currentColor" viewBox="0 0 20 20">
+                                        <svg class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" :class="getStarClass(i, newReview.rating)" fill="currentColor" viewBox="0 0 20 20">
                                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                         </svg>
                                     </button>
@@ -875,7 +896,7 @@ onUnmounted(() => {
                                                 <span v-if="isReviewOwner(review)" class="ml-1 sm:ml-2 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-1.5 sm:px-2 py-0.5 rounded-full">You</span>
                                             </h4>
                                             <div class="flex items-center gap-0.5 sm:gap-1 mt-0.5 sm:mt-1">
-                                                <!-- Star ratings with gold color for selected, gray for unselected -->
+                                                <!-- Star ratings with gold color for selected, silver for unselected -->
                                                 <svg v-for="i in 5" :key="i" class="w-3.5 h-3.5 sm:w-4 sm:h-4" :class="i <= review.rating ? 'text-yellow-400' : 'text-gray-400'" fill="currentColor" viewBox="0 0 20 20">
                                                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                                 </svg>
@@ -902,7 +923,7 @@ onUnmounted(() => {
                                                         class="focus:outline-none transition-colors duration-150"
                                                         :disabled="isSubmitting"
                                                     >
-                                                        <svg class="w-5 h-5 sm:w-6 sm:h-6" :class="getEditStarClass(i, editReviewData.rating, true)" fill="currentColor" viewBox="0 0 20 20">
+                                                        <svg class="w-5 h-5 sm:w-6 sm:h-6" :class="getEditStarClass(i, editReviewData.rating)" fill="currentColor" viewBox="0 0 20 20">
                                                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                                         </svg>
                                                     </button>
@@ -1086,6 +1107,37 @@ onUnmounted(() => {
                 </button>
             </div>
         </div>
+
+        <!-- Toast Notification -->
+        <div 
+            v-if="showToastFlag"
+            class="fixed bottom-4 right-4 z-[9999] animate-slideUp"
+            :class="{
+                'bg-gradient-to-r from-emerald-500 to-emerald-600': toastType === 'success',
+                'bg-gradient-to-r from-red-500 to-red-600': toastType === 'error',
+                'bg-gradient-to-r from-blue-500 to-blue-600': toastType === 'info'
+            }"
+        >
+            <div class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-white max-w-sm border border-white/10">
+                <div class="flex-shrink-0">
+                    <svg v-if="toastType === 'success'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <svg v-else-if="toastType === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <span class="text-sm font-medium flex-1">{{ toastMessage }}</span>
+                <button @click="showToastFlag = false" class="text-white/70 hover:text-white transition-colors flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
     </AppLayout>
 </template>
 
@@ -1118,5 +1170,21 @@ onUnmounted(() => {
 /* Image zoom on hover */
 .group:hover .group-hover\:scale-105 {
     transform: scale(1.05);
+}
+
+/* Toast animation */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.animate-slideUp {
+    animation: slideUp 0.3s ease-out forwards;
 }
 </style>

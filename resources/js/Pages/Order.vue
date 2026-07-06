@@ -113,7 +113,7 @@ const closeDeleteModal = () => {
     isDeleting.value = false;
 };
 
-// Delete order
+// Delete order - Soft delete (শুধু পেজ থেকে রিমুভ হবে)
 const deleteOrder = () => {
     if (!selectedOrder.value) return;
     
@@ -122,6 +122,11 @@ const deleteOrder = () => {
     router.delete(`/orders/${selectedOrder.value.id}`, {
         onSuccess: () => {
             closeDeleteModal();
+            // পেজ রিলোড না করেই অর্ডারটি লিস্ট থেকে রিমুভ করুন
+            const index = props.orders.findIndex(o => o.id === selectedOrder.value.id);
+            if (index !== -1) {
+                props.orders.splice(index, 1);
+            }
         },
         onError: (errors) => {
             console.error('Delete failed:', errors);
@@ -547,12 +552,12 @@ const printInvoice = () => {
                         </div>
                         
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white text-center mb-2">
-                            Delete Order
+                            Remove Order
                         </h3>
                         <p class="text-sm text-gray-500 dark:text-gray-400 text-center">
-                            Are you sure you want to delete order 
+                            Are you sure you want to remove order 
                             <span class="font-semibold text-gray-700 dark:text-gray-300">#{{ selectedOrder?.order_number }}</span>? 
-                            This action cannot be undone.
+                            This will only hide it from your view.
                         </p>
                         
                         <div class="mt-6 flex justify-center space-x-3">
@@ -572,8 +577,8 @@ const printInvoice = () => {
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
-                                <span v-if="isDeleting">Deleting...</span>
-                                <span v-else>Delete Order</span>
+                                <span v-if="isDeleting">Removing...</span>
+                                <span v-else>Remove Order</span>
                             </button>
                         </div>
                     </div>

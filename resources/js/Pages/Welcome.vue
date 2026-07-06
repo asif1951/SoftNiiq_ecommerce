@@ -229,41 +229,16 @@ watch(() => props.products, (newProducts) => {
     }
 }, { deep: true });
 
-onMounted(() => {
-    loadStoredData();
-    window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('cart-updated', handleCustomEvent);
-    window.addEventListener('wishlist-updated', handleCustomEvent);
-    window.addEventListener('cart-count-updated', handleCustomEvent);
-    window.addEventListener('wishlist-count-updated', handleCustomEvent);
-    window.addEventListener('products-updated', () => {
-        updateCartWithLatestStock();
-    });
-    startSlider();
-});
-
-onUnmounted(() => {
-    window.removeEventListener('storage', handleStorageChange);
-    window.removeEventListener('cart-updated', handleCustomEvent);
-    window.removeEventListener('wishlist-updated', handleCustomEvent);
-    window.removeEventListener('cart-count-updated', handleCustomEvent);
-    window.removeEventListener('wishlist-count-updated', handleCustomEvent);
-    window.removeEventListener('products-updated', handleCustomEvent);
-    stopSlider();
-});
-
-// Make functions available globally for navbar sync
-window.removeFromCartSync = removeFromCartSync;
-window.removeFromWishlistSync = removeFromWishlistSync;
-window.updateQuantitySync = updateQuantitySync;
-window.getProductStock = getProductStock;
-window.updateCartWithLatestStock = updateCartWithLatestStock;
-
 // Search and filter functionality
 const searchQuery = ref('');
 const selectedCategory = ref('');
 const priceRange = ref('all');
 const sortBy = ref('newest');
+
+// Handle global search from navbar
+const handleGlobalSearch = (event) => {
+    searchQuery.value = event.detail;
+};
 
 const categories = computed(() => {
     return props.categories || [];
@@ -423,6 +398,38 @@ const renderStars = (rating) => {
     const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
     return { fullStars, hasHalfStar, emptyStars };
 };
+
+onMounted(() => {
+    loadStoredData();
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('cart-updated', handleCustomEvent);
+    window.addEventListener('wishlist-updated', handleCustomEvent);
+    window.addEventListener('cart-count-updated', handleCustomEvent);
+    window.addEventListener('wishlist-count-updated', handleCustomEvent);
+    window.addEventListener('products-updated', () => {
+        updateCartWithLatestStock();
+    });
+    window.addEventListener('global-search', handleGlobalSearch);
+    startSlider();
+});
+
+onUnmounted(() => {
+    window.removeEventListener('storage', handleStorageChange);
+    window.removeEventListener('cart-updated', handleCustomEvent);
+    window.removeEventListener('wishlist-updated', handleCustomEvent);
+    window.removeEventListener('cart-count-updated', handleCustomEvent);
+    window.removeEventListener('wishlist-count-updated', handleCustomEvent);
+    window.removeEventListener('products-updated', handleCustomEvent);
+    window.removeEventListener('global-search', handleGlobalSearch);
+    stopSlider();
+});
+
+// Make functions available globally for navbar sync
+window.removeFromCartSync = removeFromCartSync;
+window.removeFromWishlistSync = removeFromWishlistSync;
+window.updateQuantitySync = updateQuantitySync;
+window.getProductStock = getProductStock;
+window.updateCartWithLatestStock = updateCartWithLatestStock;
 </script>
 
 <template>
@@ -435,7 +442,9 @@ const renderStars = (rating) => {
         :php-version="phpVersion"
         :products="products"
     >
-        <Head title="Welcome | SoftNiiq E-commerce" />
+        <Head title="Welcome | SoftNiiq E-commerce">
+    <link rel="icon" type="image/jpeg" href="/logo.jpeg" />
+</Head>
 
         <div class="bg-gray-50 dark:bg-gray-900 min-h-screen w-full">
             <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10">
@@ -671,14 +680,6 @@ const renderStars = (rating) => {
                                 {{ product.product_name }}
                             </h3>
                             
-                            <!-- Category -->
-                            <div class="mb-1 sm:mb-2">
-                                <span class="text-[8px] sm:text-[10px] text-gray-500 dark:text-gray-400">Category: </span>
-                                <span class="text-[8px] sm:text-[10px] font-medium text-blue-600 dark:text-blue-400">
-                                    {{ product.category_name || 'Uncategorized' }}
-                                </span>
-                            </div>
-                            
                             <!-- Rating -->
                             <div class="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
                                 <div class="flex items-center gap-0.5">
@@ -768,7 +769,7 @@ const renderStars = (rating) => {
                 <!-- No Products -->
                 <div v-else class="text-center py-12 sm:py-16 md:py-20 lg:py-24">
                     <svg class="mx-auto h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24 lg:h-32 lg:w-32 text-gray-400 mb-3 sm:mb-4 md:mb-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2-2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                     </svg>
                     <h3 class="mt-2 sm:mt-3 md:mt-4 text-base sm:text-lg md:text-xl lg:text-2xl font-medium text-gray-900 dark:text-white">No products found</h3>
                     <p class="mt-1 sm:mt-2 text-xs sm:text-sm md:text-base text-gray-500 dark:text-gray-400">Try adjusting your search or filter to find what you're looking for.</p>

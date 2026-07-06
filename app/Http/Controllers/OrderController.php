@@ -157,6 +157,7 @@ class OrderController extends Controller
     // User's orders page
     public function index()
     {
+        // শুধু ডিলিট করা হয়নি এমন অর্ডার দেখান
         $orders = Order::where('user_id', auth()->id())
             ->orderBy('created_at', 'desc')
             ->get();
@@ -177,15 +178,17 @@ class OrderController extends Controller
             'order' => $order,
         ]);
     }
+    
     public function destroy(Order $order)
-{
-    // Check if order can be deleted (only delivered or cancelled)
-    if (!in_array($order->order_status, ['delivered', 'cancelled'])) {
-        return redirect()->back()->with('error', 'Only delivered or cancelled orders can be deleted.');
+    {
+        // Check if order can be deleted (only delivered or cancelled)
+        if (!in_array($order->order_status, ['delivered', 'cancelled'])) {
+            return redirect()->back()->with('error', 'Only delivered or cancelled orders can be deleted.');
+        }
+        
+        // Soft delete - শুধু deleted_at সেট করবে, ডাটাবেস থেকে রিমুভ করবে না
+        $order->delete();
+        
+        return redirect()->back()->with('success', 'Order removed from your view successfully!');
     }
-    
-    $order->delete();
-    
-    return redirect()->back()->with('success', 'Order deleted successfully!');
-}
 }

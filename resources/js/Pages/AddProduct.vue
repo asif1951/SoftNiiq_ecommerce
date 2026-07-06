@@ -45,9 +45,13 @@ const maxPrice = ref('')
 const itemsPerPage = ref(10)
 const currentPage = ref(1)
 const deletingProductId = ref(null)
+const lowStockFilter = ref('all') // 'all', 'low', 'out', 'in'
 
 // Debounce timer
 let searchTimeout = null
+
+// Low stock threshold - can be configured
+const LOW_STOCK_THRESHOLD = 10
 
 const form = ref({
     product_name: '',
@@ -80,7 +84,18 @@ let nextVariantId = 2
 
 // Filter and paginate products
 const filteredProducts = computed(() => {
-    return products.value
+    let filtered = products.value
+
+    // Apply low stock filter
+    if (lowStockFilter.value === 'low') {
+        filtered = filtered.filter(p => p.stock_quantity > 0 && p.stock_quantity <= LOW_STOCK_THRESHOLD)
+    } else if (lowStockFilter.value === 'out') {
+        filtered = filtered.filter(p => p.stock_quantity === 0 || p.stock_quantity === '0')
+    } else if (lowStockFilter.value === 'in') {
+        filtered = filtered.filter(p => p.stock_quantity > 0)
+    }
+
+    return filtered
 })
 
 const paginatedProducts = computed(() => {
@@ -102,7 +117,22 @@ const finalPrice = computed(() => {
     return (form.value.price - discount).toFixed(2)
 })
 
-// Fetch all products with backend filters (without loading indicator)
+// Low stock statistics
+const lowStockStats = computed(() => {
+    const total = products.value.length
+    const outOfStock = products.value.filter(p => p.stock_quantity === 0 || p.stock_quantity === '0').length
+    const lowStock = products.value.filter(p => p.stock_quantity > 0 && p.stock_quantity <= LOW_STOCK_THRESHOLD).length
+    const inStock = total - outOfStock
+
+    return {
+        total,
+        outOfStock,
+        lowStock,
+        inStock
+    }
+})
+
+// Fetch all products with backend filters
 const fetchProducts = async () => {
     try {
         const params = new URLSearchParams()
@@ -144,6 +174,7 @@ const resetFilters = () => {
     selectedBrandFilter.value = ''
     minPrice.value = ''
     maxPrice.value = ''
+    lowStockFilter.value = 'all'
     fetchProducts()
 }
 
@@ -425,9 +456,11 @@ const showToastMessage = (message, type = 'success') => {
     toastMessage.value = message
     toastType.value = type
     showToast.value = true
+    
+    // Auto hide after 4 seconds
     setTimeout(() => {
         showToast.value = false
-    }, 3000)
+    }, 4000)
 }
 
 const handleImages = async (event) => {
@@ -590,6 +623,7 @@ const submitForm = async () => {
     } catch (error) {
         console.error('Error:', error)
         showToastMessage(error.response?.data?.message || 'Failed to save product', 'error')
+        // Keep modal open on error so user can see the error and fix it
     } finally {
         isLoading.value = false
     }
@@ -661,20 +695,20 @@ if (typeof window !== 'undefined') {
 <template>
     <AuthenticatedLayout>
         <template #header>
-            <div class="bg-white border-b border-gray-200 -mt-6 -mx-4 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 shadow-sm">
+            <div class="bg-white border-b border-gray-200 -mt-6 -mx-3 sm:-mx-4 px-3 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-5 shadow-sm">
                 <div class="max-w-7xl mx-auto">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
-                            <h2 class="text-xl sm:text-2xl font-semibold text-gray-800">
+                            <h2 class="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-800">
                                 Products Management
                             </h2>
-                            <p class="text-gray-500 text-xs sm:text-sm mt-0.5">Manage your product inventory</p>
+                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Manage your product inventory</p>
                         </div>
                         <button
                             @click="openModal"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-2 shadow-sm"
+                            class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg transition-colors duration-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                             </svg>
                             Add New Product
@@ -684,26 +718,87 @@ if (typeof window !== 'undefined') {
             </div>
         </template>
 
-        <div class="py-6 bg-gray-100 min-h-screen">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="py-4 sm:py-6 bg-gray-100 min-h-screen">
+            <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
                 
-                <!-- Products Table Section -->
-                <div class="bg-white rounded-lg shadow-sm">
-                    <!-- Filters -->
-                    <div class="p-4 border-b border-gray-200">
-                        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                <!-- Low Stock Statistics Cards - Responsive Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
+                    <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
+                        <div class="flex items-center justify-between">
                             <div>
+                                <p class="text-[10px] sm:text-xs text-gray-600">Total</p>
+                                <p class="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">{{ lowStockStats.total }}</p>
+                            </div>
+                            <div class="bg-blue-100 p-2 sm:p-2.5 rounded-full">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] sm:text-xs text-gray-600">In Stock</p>
+                                <p class="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">{{ lowStockStats.inStock }}</p>
+                            </div>
+                            <div class="bg-green-100 p-2 sm:p-2.5 rounded-full">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-yellow-500 cursor-pointer hover:shadow-md transition-shadow" @click="lowStockFilter = 'low'">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] sm:text-xs text-gray-600">Low Stock</p>
+                                <p class="text-lg sm:text-xl lg:text-2xl font-bold text-yellow-600">{{ lowStockStats.lowStock }}</p>
+                            </div>
+                            <div class="bg-yellow-100 p-2 sm:p-2.5 rounded-full">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-[8px] sm:text-[10px] text-gray-500 mt-0.5 hidden sm:block">≤ {{ LOW_STOCK_THRESHOLD }} units</p>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-red-500 cursor-pointer hover:shadow-md transition-shadow" @click="lowStockFilter = 'out'">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] sm:text-xs text-gray-600">Out of Stock</p>
+                                <p class="text-lg sm:text-xl lg:text-2xl font-bold text-red-600">{{ lowStockStats.outOfStock }}</p>
+                            </div>
+                            <div class="bg-red-100 p-2 sm:p-2.5 rounded-full">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-[8px] sm:text-[10px] text-gray-500 mt-0.5 hidden sm:block">0 units</p>
+                    </div>
+                </div>
+
+                <!-- Products Table Section - Responsive -->
+                <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+                    <!-- Filters - Responsive -->
+                    <div class="p-2 sm:p-3 md:p-4 border-b border-gray-200">
+                        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+                            <div class="col-span-2 sm:col-span-2 md:col-span-1">
                                 <input 
                                     v-model="searchTerm"
                                     type="text" 
-                                    placeholder="Search products..."
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    placeholder="Search..."
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                 />
                             </div>
                             <div>
                                 <select 
                                     v-model="selectedCategoryFilter"
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                 >
                                     <option value="">All Categories</option>
                                     <option v-for="category in categories" :key="category.id" :value="category.id">
@@ -714,7 +809,7 @@ if (typeof window !== 'undefined') {
                             <div>
                                 <select 
                                     v-model="selectedBrandFilter"
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                 >
                                     <option value="">All Brands</option>
                                     <option v-for="brand in brands" :key="brand.id" :value="brand.id">
@@ -726,100 +821,190 @@ if (typeof window !== 'undefined') {
                                 <input 
                                     v-model="minPrice"
                                     type="number" 
-                                    placeholder="Min Price (৳)"
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    placeholder="Min (৳)"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                 />
                             </div>
                             <div>
                                 <input 
                                     v-model="maxPrice"
                                     type="number" 
-                                    placeholder="Max Price (৳)"
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    placeholder="Max (৳)"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                 />
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3">
+                        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3 mt-2 sm:mt-3">
                             <div>
                                 <select 
                                     v-model="itemsPerPage"
-                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
                                     @change="currentPage = 1"
                                 >
                                     <option :value="10">10 per page</option>
-                                    <option :value="25">25 per page</option>
-                                    <option :value="50">50 per page</option>
-                                    <option :value="100">100 per page</option>
+                                    <option :value="25">25</option>
+                                    <option :value="50">50</option>
+                                    <option :value="100">100</option>
                                 </select>
                             </div>
-                        </div>
-                        <div v-if="searchTerm || selectedCategoryFilter || selectedBrandFilter || minPrice || maxPrice" class="mt-3 text-right">
-                            <button @click="resetFilters" class="text-sm text-indigo-600 hover:text-indigo-700">Clear Filters</button>
+                            <div>
+                                <select 
+                                    v-model="lowStockFilter"
+                                    class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"
+                                >
+                                    <option value="all">All Products</option>
+                                    <option value="in">In Stock</option>
+                                    <option value="low">Low Stock</option>
+                                    <option value="out">Out of Stock</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1 text-right">
+                                <div v-if="searchTerm || selectedCategoryFilter || selectedBrandFilter || minPrice || maxPrice || lowStockFilter !== 'all'" class="mt-1 sm:mt-0">
+                                    <button @click="resetFilters" class="text-xs sm:text-sm text-indigo-600 hover:text-indigo-700">Clear Filters</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     
-                    <!-- Products Table (No Loading Indicator) -->
-                    <div v-if="filteredProducts.length === 0" class="text-center py-12 text-gray-500">
+                    <!-- Products Table - Responsive -->
+                    <div v-if="filteredProducts.length === 0" class="text-center py-8 sm:py-12 text-gray-500 text-sm sm:text-base">
                         No products found
                     </div>
                     
                     <div v-else class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
+                        <!-- Mobile Card View (hidden on sm and up) -->
+                        <div class="sm:hidden divide-y divide-gray-200">
+                            <div v-for="product in paginatedProducts" :key="product.id" class="p-3 hover:bg-gray-50">
+                                <div class="flex items-start gap-3">
+                                    <img 
+                                        v-if="product.image_url" 
+                                        :src="product.image_url" 
+                                        :alt="product.product_name"
+                                        class="w-14 h-14 object-cover rounded"
+                                    />
+                                    <div v-else class="w-14 h-14 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-sm font-medium text-gray-900 truncate">{{ product.product_name }}</div>
+                                        <div class="text-xs text-gray-500 truncate">{{ product.short_description?.substring(0, 40) }}</div>
+                                        <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                            <span class="text-xs text-gray-600">{{ getCategoryName(product.category) }}</span>
+                                            <span class="text-xs text-gray-400">|</span>
+                                            <span class="text-xs text-gray-600">{{ getBrandName(product.brand) }}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between mt-1.5">
+                                            <div>
+                                                <div class="text-sm font-semibold text-indigo-600">৳ {{ parseFloat(product.final_price || product.price).toFixed(2) }}</div>
+                                                <div v-if="product.discount_percent > 0" class="text-[10px] text-gray-400 line-through">৳ {{ parseFloat(product.price).toFixed(2) }}</div>
+                                            </div>
+                                            <div class="flex flex-col items-end gap-1">
+                                                <span :class="[
+                                                    'inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium',
+                                                    product.stock_quantity === 0 || product.stock_quantity === '0' ? 'bg-red-100 text-red-800' :
+                                                    product.stock_quantity <= LOW_STOCK_THRESHOLD ? 'bg-yellow-100 text-yellow-800' :
+                                                    'bg-green-100 text-green-800'
+                                                ]">
+                                                    <span v-if="product.stock_quantity === 0 || product.stock_quantity === '0'">🔴</span>
+                                                    <span v-else-if="product.stock_quantity <= LOW_STOCK_THRESHOLD">🟡</span>
+                                                    <span v-else>🟢</span>
+                                                    {{ product.stock_quantity > 0 ? product.stock_quantity : '0' }}
+                                                </span>
+                                                <div class="flex gap-1.5">
+                                                    <button @click="editProduct(product)" class="text-indigo-600 hover:text-indigo-900">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                        </svg>
+                                                    </button>
+                                                    <button @click="deleteProduct(product.id)" :disabled="deletingProductId === product.id" class="text-red-600 hover:text-red-900 disabled:opacity-50">
+                                                        <svg v-if="deletingProductId === product.id" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                        <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div v-if="product.stock_quantity > 0 && product.stock_quantity <= LOW_STOCK_THRESHOLD" class="text-[10px] text-yellow-600 font-medium mt-0.5 animate-pulse">
+                                            ⚠️ Low Stock!
+                                        </div>
+                                        <div v-if="product.stock_quantity === 0 || product.stock_quantity === '0'" class="text-[10px] text-red-600 font-medium mt-0.5">
+                                            ⛔ Out of Stock
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Table View (hidden on mobile) -->
+                        <table class="hidden sm:table min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Image</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product Name</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Brand</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Variants</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Image</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Product Name</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">Category</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Brand</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden xl:table-cell">Variants</th>
+                                    <th class="px-3 py-2.5 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
                                 <tr v-for="product in paginatedProducts" :key="product.id" class="hover:bg-gray-50">
-                                    <td class="px-4 py-3">
+                                    <td class="px-3 py-2.5">
                                         <img 
                                             v-if="product.image_url" 
                                             :src="product.image_url" 
                                             :alt="product.product_name"
-                                            class="w-10 h-10 object-cover rounded"
+                                            class="w-8 h-8 sm:w-10 sm:h-10 object-cover rounded"
                                         />
-                                        <div v-else class="w-10 h-10 bg-gray-100 rounded flex items-center justify-center">
-                                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div v-else class="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded flex items-center justify-center">
+                                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                             </svg>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="text-sm font-medium text-gray-900">{{ product.product_name }}</div>
-                                        <div class="text-xs text-gray-500">{{ product.short_description?.substring(0, 50) }}...</div>
+                                    <td class="px-3 py-2.5">
+                                        <div class="text-xs sm:text-sm font-medium text-gray-900 truncate max-w-[120px] sm:max-w-[180px]">{{ product.product_name }}</div>
+                                        <div class="text-[10px] sm:text-xs text-gray-500 truncate max-w-[120px] sm:max-w-[180px]">{{ product.short_description?.substring(0, 40) }}...</div>
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">{{ getCategoryName(product.category) }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">{{ getBrandName(product.brand) }}</td>
-                                    <td class="px-4 py-3">
-                                        <div class="text-sm font-semibold text-indigo-600">৳ {{ parseFloat(product.final_price || product.price).toFixed(2) }}</div>
-                                        <div v-if="product.discount_percent > 0" class="text-xs text-gray-400 line-through">৳ {{ parseFloat(product.price).toFixed(2) }}</div>
+                                    <td class="px-3 py-2.5 text-xs sm:text-sm text-gray-600 hidden md:table-cell">{{ getCategoryName(product.category) }}</td>
+                                    <td class="px-3 py-2.5 text-xs sm:text-sm text-gray-600 hidden lg:table-cell">{{ getBrandName(product.brand) }}</td>
+                                    <td class="px-3 py-2.5">
+                                        <div class="text-xs sm:text-sm font-semibold text-indigo-600">৳ {{ parseFloat(product.final_price || product.price).toFixed(2) }}</div>
+                                        <div v-if="product.discount_percent > 0" class="text-[10px] text-gray-400 line-through">৳ {{ parseFloat(product.price).toFixed(2) }}</div>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <span :class="[
-                                            'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium',
-                                            product.stock_quantity > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                        ]">
-                                            {{ product.stock_quantity > 0 ? `In Stock (${product.stock_quantity})` : 'Out of Stock' }}
-                                        </span>
+                                    <td class="px-3 py-2.5">
+                                        <div class="flex flex-col gap-0.5">
+                                            <span :class="[
+                                                'inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium',
+                                                product.stock_quantity === 0 || product.stock_quantity === '0' ? 'bg-red-100 text-red-800' :
+                                                product.stock_quantity <= LOW_STOCK_THRESHOLD ? 'bg-yellow-100 text-yellow-800' :
+                                                'bg-green-100 text-green-800'
+                                            ]">
+                                                <span v-if="product.stock_quantity === 0 || product.stock_quantity === '0'" class="mr-0.5">🔴</span>
+                                                <span v-else-if="product.stock_quantity <= LOW_STOCK_THRESHOLD" class="mr-0.5">🟡</span>
+                                                <span v-else class="mr-0.5">🟢</span>
+                                                {{ product.stock_quantity > 0 ? `${product.stock_quantity}` : '0' }}
+                                            </span>
+                                            <span v-if="product.stock_quantity > 0 && product.stock_quantity <= LOW_STOCK_THRESHOLD" class="text-[10px] text-yellow-600 font-medium animate-pulse hidden xl:inline">
+                                                Low Stock!
+                                            </span>
+                                        </div>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <span v-if="product.variants && product.variants.length > 0" class="text-xs text-gray-600">
-                                            {{ product.variants.length }} variants
-                                        </span>
-                                        <span v-else class="text-xs text-gray-400">No variants</span>
+                                    <td class="px-3 py-2.5 text-xs text-gray-600 hidden xl:table-cell">
+                                        {{ product.variants?.length || 0 }}
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="flex gap-2">
+                                    <td class="px-3 py-2.5">
+                                        <div class="flex gap-1.5">
                                             <button @click="editProduct(product)" class="text-indigo-600 hover:text-indigo-900">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                                 </svg>
                                             </button>
@@ -828,11 +1013,11 @@ if (typeof window !== 'undefined') {
                                                 :disabled="deletingProductId === product.id"
                                                 class="text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
-                                                <svg v-if="deletingProductId === product.id" class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg v-if="deletingProductId === product.id" class="w-4 h-4 sm:w-5 sm:h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                                 </svg>
-                                                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg v-else class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                                 </svg>
                                             </button>
@@ -843,34 +1028,36 @@ if (typeof window !== 'undefined') {
                         </table>
                     </div>
                     
-                    <!-- Pagination -->
-                    <div v-if="filteredProducts.length > 0" class="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
-                        <div class="text-sm text-gray-500">
-                            Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to {{ Math.min(currentPage * itemsPerPage, filteredProducts.length) }} of {{ filteredProducts.length }} results
+                    <!-- Pagination - Responsive -->
+                    <div v-if="filteredProducts.length > 0" class="px-2 sm:px-3 md:px-4 py-2 sm:py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
+                        <div class="text-[10px] sm:text-xs text-gray-500 text-center sm:text-left">
+                            Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to {{ Math.min(currentPage * itemsPerPage, filteredProducts.length) }} of {{ filteredProducts.length }}
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap justify-center gap-1 sm:gap-1.5">
                             <button 
                                 @click="goToPage(currentPage - 1)" 
                                 :disabled="currentPage === 1"
-                                class="px-3 py-1 rounded-md text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="px-2 sm:px-3 py-1 rounded-md text-[10px] sm:text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Previous
+                                Prev
                             </button>
                             <button 
                                 v-for="page in totalPages" 
                                 :key="page"
                                 @click="goToPage(page)"
                                 :class="[
-                                    'px-3 py-1 rounded-md text-sm font-medium',
+                                    'px-2 sm:px-3 py-1 rounded-md text-[10px] sm:text-sm font-medium',
                                     currentPage === page ? 'bg-indigo-600 text-white' : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
                                 ]"
+                                v-show="page === 1 || page === totalPages || Math.abs(page - currentPage) <= 2"
                             >
                                 {{ page }}
                             </button>
+                            <span v-if="currentPage > 3 && totalPages > 5" class="px-2 py-1 text-[10px] sm:text-sm">...</span>
                             <button 
                                 @click="goToPage(currentPage + 1)" 
                                 :disabled="currentPage === totalPages"
-                                class="px-3 py-1 rounded-md text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                class="px-2 sm:px-3 py-1 rounded-md text-[10px] sm:text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Next
                             </button>
@@ -880,7 +1067,44 @@ if (typeof window !== 'undefined') {
             </div>
         </div>
 
-        <!-- Modal -->
+        <!-- Toast Notification - Responsive -->
+        <Teleport to="body">
+            <div
+                v-if="showToast"
+                class="fixed top-4 right-4 z-[9999] w-[90%] sm:w-80 md:w-96"
+            >
+                <div
+                    :class="[
+                        'rounded-lg shadow-lg overflow-hidden border-0 transition-all duration-300',
+                        toastType === 'success' ? 'bg-green-600' : 'bg-red-600'
+                    ]"
+                >
+                    <div class="px-3 sm:px-4 py-2.5 sm:py-3 text-white">
+                        <div class="flex items-center justify-between gap-2 sm:gap-3">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <svg v-if="toastType === 'success'" class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                <svg v-else class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="text-xs sm:text-sm font-medium break-words">{{ toastMessage }}</span>
+                            </div>
+                            <button 
+                                @click="showToast = false" 
+                                class="text-white hover:text-gray-200 flex-shrink-0"
+                            >
+                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- Modal - Responsive -->
         <Teleport to="body">
             <div 
                 v-if="showModal" 
@@ -889,22 +1113,22 @@ if (typeof window !== 'undefined') {
             >
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
                 
-                <div class="flex min-h-full items-center justify-center p-3 sm:p-4 md:p-6">
-                    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-full sm:max-w-[95%] md:max-w-[90%] lg:max-w-7xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col animate-modal-slide">
+                <div class="flex min-h-full items-center justify-center p-2 sm:p-3 md:p-4">
+                    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-full sm:max-w-[95%] md:max-w-[90%] lg:max-w-6xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col animate-modal-slide">
                         
                         <!-- Modal Header -->
-                        <div class="bg-gray-800 px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center sticky top-0 z-10 flex-shrink-0">
+                        <div class="bg-gray-800 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 flex justify-between items-center sticky top-0 z-10 flex-shrink-0">
                             <div class="flex items-center gap-2 sm:gap-3">
-                                <div class="w-8 h-8 sm:w-9 sm:h-9 bg-indigo-600 rounded-lg flex items-center justify-center">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 bg-indigo-600 rounded-lg flex items-center justify-center">
+                                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                                     </svg>
                                 </div>
                                 <div>
-                                    <h2 class="text-lg sm:text-xl font-semibold text-white">
+                                    <h2 class="text-sm sm:text-lg md:text-xl font-semibold text-white">
                                         {{ isEditMode ? 'Edit Product' : 'Add New Product' }}
                                     </h2>
-                                    <p class="text-gray-300 text-xs mt-0.5 hidden sm:block">{{ isEditMode ? 'Update product details' : 'Fill in the product details below' }}</p>
+                                    <p class="text-gray-300 text-[10px] sm:text-xs mt-0.5 hidden sm:block">{{ isEditMode ? 'Update product details' : 'Fill in the product details below' }}</p>
                                 </div>
                             </div>
                             <button 
@@ -912,175 +1136,176 @@ if (typeof window !== 'undefined') {
                                 :disabled="isLoading"
                                 class="text-gray-400 hover:text-white bg-gray-700 rounded-full p-1.5 sm:p-2 transition-colors duration-200 disabled:opacity-50"
                             >
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                 </svg>
                             </button>
                         </div>
 
                         <!-- Modal Body -->
-                        <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-50">
+                        <div class="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 lg:p-6 bg-gray-50">
                             <form @submit.prevent="submitForm">
-                                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                                <!-- Mobile: Single Column, Tablet+: Two Columns, Desktop+: Three Columns -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:gap-6">
                                     
-                                    <!-- LEFT SIDE -->
-                                    <div class="lg:col-span-2 space-y-4 sm:space-y-6">
+                                    <!-- LEFT SIDE / COLUMN 1 & 2 -->
+                                    <div class="md:col-span-2 space-y-2 sm:space-y-3 md:space-y-4">
                                         
                                         <!-- Product Information -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-3 sm:p-4 md:p-5">
-                                            <h2 class="text-base font-medium text-gray-800 mb-3 sm:mb-4 flex items-center gap-2">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <h2 class="text-xs sm:text-sm md:text-base font-medium text-gray-800 mb-1.5 sm:mb-2 md:mb-3 flex items-center gap-2">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                 </svg>
                                                 Product Information
                                             </h2>
-                                            <div class="space-y-3 sm:space-y-4">
+                                            <div class="space-y-1.5 sm:space-y-2 md:space-y-3">
                                                 <div>
-                                                    <label class="block text-sm font-medium text-gray-700 mb-1">Product Name *</label>
-                                                    <input v-model="form.product_name" type="text" required class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" />
+                                                    <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Product Name *</label>
+                                                    <input v-model="form.product_name" type="text" required class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" />
                                                 </div>
                                                 <div>
-                                                    <label class="block text-sm font-medium text-gray-700 mb-1">Short Description</label>
-                                                    <textarea v-model="form.short_description" rows="3" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"></textarea>
+                                                    <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Short Description</label>
+                                                    <textarea v-model="form.short_description" rows="2" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"></textarea>
                                                 </div>
                                                 <div>
-                                                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Description</label>
-                                                    <textarea v-model="form.long_description" rows="5" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"></textarea>
+                                                    <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Full Description</label>
+                                                    <textarea v-model="form.long_description" rows="3" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"></textarea>
                                                 </div>
                                             </div>
                                         </div>
                                         
                                         <!-- Images -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-3 sm:p-4 md:p-5">
-                                            <h2 class="text-base font-medium text-gray-800 mb-3 sm:mb-4 flex items-center gap-2">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <h2 class="text-xs sm:text-sm md:text-base font-medium text-gray-800 mb-1.5 sm:mb-2 md:mb-3 flex items-center gap-2">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                                 </svg>
                                                 Product Images
                                             </h2>
                                             
                                             <!-- Existing Images -->
-                                            <div v-if="existingImages.length > 0" class="mb-4">
-                                                <label class="block text-xs font-medium text-gray-600 mb-2">Existing Images (Click on image to set as main)</label>
-                                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
+                                            <div v-if="existingImages.length > 0" class="mb-2 sm:mb-3">
+                                                <label class="block text-[10px] sm:text-xs font-medium text-gray-600 mb-1 sm:mb-1.5">Existing Images</label>
+                                                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 sm:gap-2">
                                                     <div v-for="(image, index) in existingImages" :key="image.id" class="relative group">
-                                                        <img :src="image.path" class="h-20 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainExistingImage(index)" />
-                                                        <span v-if="index === 0" class="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">Main</span>
-                                                        <button type="button" @click="removeExistingImage(index)" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center hover:bg-red-600">✕</button>
+                                                        <img :src="image.path" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainExistingImage(index)" />
+                                                        <span v-if="index === 0" class="absolute top-0.5 left-0.5 bg-green-500 text-white text-[6px] sm:text-[8px] px-1 py-0.5 rounded">Main</span>
+                                                        <button type="button" @click="removeExistingImage(index)" class="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-red-500 text-white rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 text-[8px] flex items-center justify-center hover:bg-red-600">✕</button>
                                                     </div>
                                                 </div>
                                             </div>
                                             
                                             <!-- New Images Upload -->
-                                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 text-center hover:border-indigo-500 transition-colors">
-                                                <input type="file" multiple accept="image/*" @change="handleImages" class="mx-auto text-sm" />
-                                                <p class="text-xs text-gray-500 mt-2">Upload JPG, PNG or WEBP (Max 5MB each)</p>
+                                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-2 sm:p-3 md:p-4 text-center hover:border-indigo-500 transition-colors">
+                                                <input type="file" multiple accept="image/*" @change="handleImages" class="mx-auto text-[10px] sm:text-sm w-full" />
+                                                <p class="text-[10px] sm:text-xs text-gray-500 mt-0.5 sm:mt-1">Upload JPG, PNG or WEBP (Max 5MB)</p>
                                             </div>
                                             
                                             <!-- New Image Previews -->
-                                            <div v-if="previews.length" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3 mt-3">
+                                            <div v-if="previews.length" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 sm:gap-2 mt-2 sm:mt-3">
                                                 <div v-for="(image, index) in previews" :key="'new-' + index" class="relative group">
-                                                    <img :src="image" class="h-20 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainImage(index)" />
-                                                    <span v-if="index === 0 && existingImages.length === 0" class="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">Main</span>
-                                                    <button type="button" @click="removeImage(index)" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center hover:bg-red-600">✕</button>
+                                                    <img :src="image" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainImage(index)" />
+                                                    <span v-if="index === 0 && existingImages.length === 0" class="absolute top-0.5 left-0.5 bg-green-500 text-white text-[6px] sm:text-[8px] px-1 py-0.5 rounded">Main</span>
+                                                    <button type="button" @click="removeImage(index)" class="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-red-500 text-white rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 text-[8px] flex items-center justify-center hover:bg-red-600">✕</button>
                                                 </div>
                                             </div>
                                         </div>
                                         
                                         <!-- Variants -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-3 sm:p-4 md:p-5">
-                                            <div class="flex justify-between items-center mb-3 sm:mb-4">
-                                                <h2 class="text-base font-medium text-gray-800 flex items-center gap-2">
-                                                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <div class="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 md:mb-3">
+                                                <h2 class="text-xs sm:text-sm md:text-base font-medium text-gray-800 flex items-center gap-2">
+                                                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                                                     </svg>
-                                                    Product Variants
+                                                    Variants
                                                 </h2>
-                                                <button type="button" @click="addVariant" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-md text-sm">
-                                                    + Add Variant
+                                                <button type="button" @click="addVariant" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 sm:px-3 py-0.5 sm:py-1 rounded text-[10px] sm:text-sm">
+                                                    + Add
                                                 </button>
                                             </div>
-                                            <div class="space-y-3">
-                                                <div v-for="(variant, index) in variants" :key="variant.id" class="border border-gray-200 rounded-lg p-3 bg-gray-50">
-                                                    <div class="flex justify-between items-center mb-2">
-                                                        <span class="font-medium text-gray-700 text-sm">Variant #{{ index + 1 }}</span>
-                                                        <button v-if="variants.length > 1" type="button" @click="removeVariant(index)" class="text-red-600 text-sm hover:text-red-700">Remove</button>
+                                            <div class="space-y-1.5 sm:space-y-2">
+                                                <div v-for="(variant, index) in variants" :key="variant.id" class="border border-gray-200 rounded-lg p-1.5 sm:p-2 bg-gray-50">
+                                                    <div class="flex justify-between items-center mb-1 sm:mb-1.5">
+                                                        <span class="font-medium text-gray-700 text-[10px] sm:text-sm">Variant #{{ index + 1 }}</span>
+                                                        <button v-if="variants.length > 1" type="button" @click="removeVariant(index)" class="text-red-600 text-[10px] sm:text-sm hover:text-red-700">Remove</button>
                                                     </div>
-                                                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
-                                                        <input v-model="variant.color" placeholder="Color" class="rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
-                                                        <input v-model="variant.size" placeholder="Size" class="rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
-                                                        <input v-model="variant.stock_quantity" type="number" placeholder="Stock" class="rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
-                                                        <input v-model="variant.price" type="number" placeholder="Price" class="rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
-                                                        <input v-model="variant.sku" placeholder="SKU" class="rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                                                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1 sm:gap-1.5">
+                                                        <input v-model="variant.color" placeholder="Color" class="rounded-md border-gray-300 text-xs sm:text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                                                        <input v-model="variant.size" placeholder="Size" class="rounded-md border-gray-300 text-xs sm:text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                                                        <input v-model="variant.stock_quantity" type="number" placeholder="Stock" class="rounded-md border-gray-300 text-xs sm:text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                                                        <input v-model="variant.price" type="number" placeholder="Price" class="rounded-md border-gray-300 text-xs sm:text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                                                        <input v-model="variant.sku" placeholder="SKU" class="rounded-md border-gray-300 text-xs sm:text-sm focus:border-indigo-500 focus:ring-indigo-500" />
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                         
                                         <!-- Return Policy -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-3 sm:p-4 md:p-5">
-                                            <h2 class="text-base font-medium text-gray-800 mb-3 sm:mb-4 flex items-center gap-2">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <h2 class="text-xs sm:text-sm md:text-base font-medium text-gray-800 mb-1.5 sm:mb-2 md:mb-3 flex items-center gap-2">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                 </svg>
                                                 Return Policy
                                             </h2>
-                                            <textarea v-model="form.return_policy" rows="3" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm"></textarea>
+                                            <textarea v-model="form.return_policy" rows="2" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm"></textarea>
                                         </div>
                                     </div>
                                     
-                                    <!-- RIGHT SIDE -->
-                                    <div class="space-y-4 sm:space-y-6">
+                                    <!-- RIGHT SIDE / COLUMN 3 -->
+                                    <div class="space-y-2 sm:space-y-3 md:space-y-4">
                                         
                                         <!-- Category Selection -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-1 sm:mb-1.5 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                                                 </svg>
                                                 Category *
                                             </label>
                                             
-                                            <div v-if="selectedCategoryPath.length > 0" class="mb-3 p-2 bg-indigo-50 rounded-md">
-                                                <div class="flex items-center gap-2 flex-wrap">
-                                                    <span class="text-xs text-gray-600">Selected:</span>
-                                                    <span class="text-sm font-medium text-indigo-700">{{ getFullCategoryPath() }}</span>
+                                            <div v-if="selectedCategoryPath.length > 0" class="mb-1.5 sm:mb-2 p-1 sm:p-1.5 bg-indigo-50 rounded-md">
+                                                <div class="flex items-center gap-1 flex-wrap">
+                                                    <span class="text-[10px] sm:text-xs text-gray-600">Selected:</span>
+                                                    <span class="text-[10px] sm:text-xs font-medium text-indigo-700 break-words">{{ getFullCategoryPath() }}</span>
                                                     <button type="button" @click="removeCategoryLevel(selectedCategoryPath.length - 1)" class="text-red-500 hover:text-red-700">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <svg class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                                         </svg>
                                                     </button>
                                                 </div>
                                             </div>
                                             
-                                            <div v-for="(level, levelIndex) in categoryLevels" :key="levelIndex" class="mb-3">
-                                                <label class="block text-xs font-medium text-gray-600 mb-1">
-                                                    {{ levelIndex === 0 ? 'Search Category' : 'Search Sub Category' }}
+                                            <div v-for="(level, levelIndex) in categoryLevels" :key="levelIndex" class="mb-1.5 sm:mb-2">
+                                                <label class="block text-[10px] sm:text-xs font-medium text-gray-600 mb-0.5 sm:mb-1">
+                                                    {{ levelIndex === 0 ? 'Search Category' : 'Sub Category' }}
                                                 </label>
                                                 <div :class="`category-search-container-${levelIndex} relative`">
-                                                    <div class="flex gap-2">
+                                                    <div class="flex gap-1 sm:gap-1.5">
                                                         <div class="flex-1 relative">
                                                             <input 
                                                                 type="text"
-                                                                :placeholder="`Type to search...`"
+                                                                :placeholder="`Search...`"
                                                                 :value="searchTerms[levelIndex] || ''"
                                                                 @input="onSearchInput(levelIndex, $event)"
                                                                 @focus="filterCategoriesByLevel(levelIndex)"
-                                                                class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm pr-8"
+                                                                class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm pr-5 sm:pr-6"
                                                             />
                                                             <button 
                                                                 v-if="searchTerms[levelIndex]"
                                                                 type="button"
                                                                 @click="searchTerms[levelIndex] = ''; filteredCategories[levelIndex] = [...categoryLevels[levelIndex]]"
-                                                                class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                                                class="absolute right-1 sm:right-1.5 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-[10px]"
                                                             >✕</button>
                                                             
                                                             <div v-if="showDropdown[levelIndex] && filteredCategories[levelIndex] && filteredCategories[levelIndex].length > 0" 
-                                                                 class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                                                 class="absolute z-50 w-full mt-0.5 bg-white border border-gray-300 rounded-md shadow-lg max-h-32 sm:max-h-40 overflow-y-auto">
                                                                 <div v-for="category in filteredCategories[levelIndex]" 
                                                                      :key="category.id"
                                                                      @click="selectFilteredCategory(levelIndex, category)"
-                                                                     class="px-3 py-2 hover:bg-indigo-50 cursor-pointer text-sm">
+                                                                     class="px-2 sm:px-3 py-1 sm:py-1.5 hover:bg-indigo-50 cursor-pointer text-xs sm:text-sm">
                                                                     {{ category.name }}
                                                                 </div>
                                                             </div>
@@ -1091,39 +1316,39 @@ if (typeof window !== 'undefined') {
                                         </div>
                                         
                                         <!-- Brand Selection -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-1 sm:mb-1.5 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
                                                 </svg>
                                                 Brand
                                             </label>
                                             
                                             <div class="brand-search-container relative">
-                                                <div class="flex gap-2">
+                                                <div class="flex gap-1 sm:gap-1.5">
                                                     <div class="flex-1 relative">
                                                         <input 
                                                             type="text"
-                                                            placeholder="Type to search brand..."
+                                                            placeholder="Search brand..."
                                                             :value="brandSearchTerm"
                                                             @input="onBrandSearchInput"
                                                             @focus="filterBrands"
-                                                            class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm pr-8"
+                                                            class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm pr-5 sm:pr-6"
                                                         />
                                                         <button 
                                                             v-if="brandSearchTerm"
                                                             type="button"
                                                             @click="clearBrandSelection"
-                                                            class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                                            class="absolute right-1 sm:right-1.5 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-[10px]"
                                                         >✕</button>
                                                         
                                                         <div v-if="showBrandDropdown && filteredBrands && filteredBrands.length > 0" 
-                                                             class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                                             class="absolute z-50 w-full mt-0.5 bg-white border border-gray-300 rounded-md shadow-lg max-h-32 sm:max-h-40 overflow-y-auto">
                                                             <div v-for="brand in filteredBrands" 
                                                                  :key="brand.id"
                                                                  @click="selectBrand(brand)"
-                                                                 class="px-3 py-2 hover:bg-indigo-50 cursor-pointer text-sm flex items-center gap-2">
-                                                                <img v-if="brand.logo" :src="'/storage/brands/' + brand.logo" class="w-6 h-6 object-cover rounded" />
+                                                                 class="px-2 sm:px-3 py-1 sm:py-1.5 hover:bg-indigo-50 cursor-pointer text-xs sm:text-sm flex items-center gap-1.5">
+                                                                <img v-if="brand.logo" :src="'/storage/brands/' + brand.logo" class="w-4 h-4 sm:w-5 sm:h-5 object-cover rounded" />
                                                                 <span>{{ brand.name }}</span>
                                                             </div>
                                                         </div>
@@ -1133,78 +1358,81 @@ if (typeof window !== 'undefined') {
                                         </div>
 
                                         <!-- Color -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-0.5 sm:mb-1 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
                                                 </svg>
                                                 Color
                                             </label>
-                                            <input v-model="form.color" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" placeholder="e.g., Red, Blue, Black" />
+                                            <input v-model="form.color" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" placeholder="e.g., Red" />
                                         </div>
 
                                         <!-- Size -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-0.5 sm:mb-1 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
                                                 </svg>
                                                 Size
                                             </label>
-                                            <input v-model="form.size" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" placeholder="e.g., S, M, L, XL" />
+                                            <input v-model="form.size" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" placeholder="e.g., S, M, L" />
                                         </div>
                                         
                                         <!-- Pricing -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <h2 class="font-medium text-gray-700 mb-3 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <h2 class="font-medium text-gray-700 mb-1 sm:mb-1.5 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                 </svg>
                                                 Pricing *
                                             </h2>
-                                            <div class="space-y-3">
-                                                <input v-model="form.price" type="number" required placeholder="Regular Price (৳)" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" />
-                                                <input v-model="form.discount_percent" type="number" placeholder="Discount %" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" />
-                                                <div class="bg-gray-50 p-2 rounded-md text-center border border-gray-200">
-                                                    <span class="text-sm text-gray-600">Final Price: </span>
-                                                    <strong class="text-lg text-indigo-600">৳ {{ finalPrice }}</strong>
+                                            <div class="space-y-1.5 sm:space-y-2">
+                                                <input v-model="form.price" type="number" required placeholder="Regular Price (৳)" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" />
+                                                <input v-model="form.discount_percent" type="number" placeholder="Discount %" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" />
+                                                <div class="bg-gray-50 p-1 sm:p-1.5 rounded-md text-center border border-gray-200">
+                                                    <span class="text-[10px] sm:text-xs text-gray-600">Final: </span>
+                                                    <strong class="text-sm sm:text-base text-indigo-600">৳ {{ finalPrice }}</strong>
                                                 </div>
                                             </div>
                                         </div>
                                         
                                         <!-- Inventory -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-0.5 sm:mb-1 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
                                                 </svg>
-                                                Stock Quantity *
+                                                Stock *
                                             </label>
-                                            <input v-model="form.stock_quantity" type="number" required class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" placeholder="Available stock" />
+                                            <input v-model="form.stock_quantity" type="number" required class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" placeholder="Available stock" />
+                                            <p v-if="form.stock_quantity <= LOW_STOCK_THRESHOLD && form.stock_quantity > 0" class="text-[10px] text-yellow-600 mt-0.5">
+                                                ⚠️ Low stock warning
+                                            </p>
                                         </div>
                                         
                                         <!-- Barcode -->
-                                        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5">
-                                            <label class="block font-medium text-gray-700 mb-2 flex items-center gap-2 text-sm">
-                                                <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-white rounded-lg border border-gray-200 p-2 sm:p-3 md:p-4 lg:p-5">
+                                            <label class="block font-medium text-gray-700 mb-0.5 sm:mb-1 flex items-center gap-2 text-[10px] sm:text-xs md:text-sm">
+                                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                                                 </svg>
                                                 Barcode
                                             </label>
-                                            <input v-model="form.barcode" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-sm" placeholder="Product barcode" />
+                                            <input v-model="form.barcode" type="text" class="w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 text-xs sm:text-sm" placeholder="Product barcode" />
                                         </div>
                                         
                                         <!-- Save Button -->
-                                        <button type="submit" :disabled="isLoading" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-md transition-colors duration-200 disabled:opacity-50 font-medium text-sm">
-                                            <span class="flex items-center justify-center gap-2">
-                                                <svg v-if="isLoading" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <button type="submit" :disabled="isLoading" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-1.5 sm:py-2 rounded-md transition-colors duration-200 disabled:opacity-50 font-medium text-xs sm:text-sm">
+                                            <span class="flex items-center justify-center gap-1.5">
+                                                <svg v-if="isLoading" class="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                                 </svg>
-                                                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg v-else class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
                                                 </svg>
-                                                {{ isLoading ? 'Saving...' : (isEditMode ? 'Update Product' : 'Save Product') }}
+                                                {{ isLoading ? 'Saving...' : (isEditMode ? 'Update' : 'Save') }}
                                             </span>
                                         </button>
                                     </div>
@@ -1215,35 +1443,6 @@ if (typeof window !== 'undefined') {
                 </div>
             </div>
         </Teleport>
-
-        <!-- Toast Notification -->
-        <transition
-            enter-active-class="transform ease-out duration-300 transition"
-            enter-from-class="-translate-y-full opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transform ease-in duration-200 transition"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="-translate-y-full opacity-0"
-        >
-            <div 
-                v-if="showToast"
-                :class="[
-                    'fixed top-20 right-4 z-50 rounded-lg shadow-lg overflow-hidden',
-                    toastType === 'success' ? 'bg-green-600' : 'bg-red-600'
-                ]"
-            >
-                <div class="px-4 py-3 text-white">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-sm font-medium">{{ toastMessage }}</span>
-                        <button @click="showToast = false" class="text-white hover:text-gray-200">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </transition>
     </AuthenticatedLayout>
 </template>
 
@@ -1264,12 +1463,23 @@ if (typeof window !== 'undefined') {
 .animate-spin {
     animation: spin 1s linear infinite;
 }
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
 @keyframes spin {
     from {
         transform: rotate(0deg);
     }
     to {
         transform: rotate(360deg);
+    }
+}
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
     }
 }
 </style>

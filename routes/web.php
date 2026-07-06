@@ -157,26 +157,26 @@ Route::put('/review/{review}', [ReviewController::class, 'update'])->name('revie
 Route::delete('/review/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 
 //Order Route
-Route::post('/place-order', [OrderController::class, 'store'])
-    ->middleware(['auth'])
-    ->name('orders.store');
-
-Route::get('/orders', [OrderController::class, 'index'])
-    ->middleware(['auth'])
-    ->name('orders.index');
-
-Route::get('/orders/{id}', [OrderController::class, 'show'])
-    ->middleware(['auth'])
-    ->name('orders.show');
-Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
-
+Route::middleware(['auth'])->group(function () {
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
+    Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+});
+Route::post('/place-order', [OrderController::class, 'store'])->name('place.order');
 //Sales Route
-Route::get('/sales', function () {
-    return Inertia::render('Sales');
-})->name('sales');
-Route::get('/sales', [SalesController::class, 'index'])->name('sales');
-Route::put('/sales/{order}', [SalesController::class, 'update'])->name('sales.update');
-Route::delete('/sales/{order}', [SalesController::class, 'destroy'])->name('sales.destroy');
+Route::middleware(['auth'])->group(function () {
+    // Sales page - সব অর্ডার দেখাবে (soft deleted সহ)
+    Route::get('/sales', [SalesController::class, 'index'])->name('sales');
+    
+    // Update order
+    Route::put('/sales/{order}', [SalesController::class, 'update'])->name('sales.update');
+    
+    // Soft delete order (move to trash)
+    Route::delete('/sales/{order}', [SalesController::class, 'destroy'])->name('sales.destroy');
+    
+    // Restore soft deleted order
+    Route::patch('/sales/{id}/restore', [SalesController::class, 'restore'])->name('sales.restore');
+});
 
 // Deals Routes
 Route::get('/deals', [DealsController::class, 'index'])->name('deals');
