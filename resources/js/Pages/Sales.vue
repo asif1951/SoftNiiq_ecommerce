@@ -112,7 +112,7 @@ let searchTimer = null;
 
 // Format currency
 const formatCurrency = (amount) => {
-    return '৳' + parseFloat(amount).toFixed(2);
+    return 'BDT ' + parseFloat(amount).toFixed(2);
 };
 
 // Format date
