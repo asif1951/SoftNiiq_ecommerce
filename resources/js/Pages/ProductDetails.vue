@@ -90,6 +90,13 @@ const toastMessage = ref('');
 const toastType = ref('success');
 const showToastFlag = ref(false);
 
+// Modal state for Order Now
+const showModal = ref(false);
+const selectedProduct = ref(null);
+const selectedVariant = ref(null);
+const quantity = ref(1);
+const addedToCartFeedback = ref({});
+
 // Show toast notification
 const showToast = (message, type = 'success') => {
     toastMessage.value = message;
@@ -189,20 +196,44 @@ const getCartQuantity = (productId) => {
 // Add to cart function
 const addToCart = (product) => {
     const productImage = getProductMainImage(product);
+    const currentStock = product.stock_quantity || 0;
+    
+    if (currentStock === 0) {
+        showToast('Sorry, this product is out of stock!', 'error');
+        return;
+    }
+    
+    addedToCartFeedback.value[product.id] = true;
+    
     const existingItem = cartItems.value.find(item => item.id === product.id);
     if (existingItem) {
-        existingItem.quantity += 1;
+        if (existingItem.quantity < currentStock) {
+            existingItem.quantity += 1;
+            existingItem.stock = currentStock;
+            showToast(`${product.product_name} quantity updated!`, 'success');
+        } else {
+            showToast(`Sorry, only ${currentStock} items available in stock.`, 'error');
+            addedToCartFeedback.value[product.id] = false;
+            return;
+        }
     } else {
         cartItems.value.push({
             id: product.id,
             product_name: product.product_name,
             price: product.final_price || product.price,
             main_image: productImage,
-            quantity: 1
+            quantity: 1,
+            stock: currentStock
         });
+        showToast(`✨ ${product.product_name} added to cart!`, 'success');
     }
+    
     saveCart();
     window.dispatchEvent(new Event('storage'));
+    
+    setTimeout(() => {
+        addedToCartFeedback.value[product.id] = false;
+    }, 600);
 };
 
 // Get cart count
@@ -223,6 +254,9 @@ const addToWishlist = (product) => {
         });
         saveWishlist();
         window.dispatchEvent(new Event('storage'));
+        showToast(`❤️ ${product.product_name} added to wishlist!`, 'info');
+    } else {
+        showToast(`Already in wishlist!`, 'info');
     }
 };
 
@@ -579,6 +613,82 @@ const handleStorageChange = () => {
     checkUserStatus();
 };
 
+// Modal functions for Order Now
+const openOrderModal = (product) => {
+    selectedProduct.value = product;
+    if (product.variants && product.variants.length > 0) {
+        selectedVariant.value = product.variants[0];
+    } else {
+        selectedVariant.value = null;
+    }
+    quantity.value = 1;
+    showModal.value = true;
+};
+
+const closeModal = () => {
+    showModal.value = false;
+    selectedProduct.value = null;
+    selectedVariant.value = null;
+    quantity.value = 1;
+};
+
+const getVariantStock = () => {
+    if (selectedVariant.value && selectedVariant.value.stock_quantity !== undefined) {
+        return selectedVariant.value.stock_quantity;
+    }
+    return selectedProduct.value ? (selectedProduct.value.stock_quantity || 0) : 0;
+};
+
+const getVariantPrice = () => {
+    if (selectedVariant.value && selectedVariant.value.price) {
+        return selectedVariant.value.price;
+    }
+    return selectedProduct.value ? (selectedProduct.value.final_price || selectedProduct.value.price) : 0;
+};
+
+const getVariantSize = () => {
+    if (selectedVariant.value && selectedVariant.value.size) {
+        return selectedVariant.value.size;
+    }
+    return 'N/A';
+};
+
+const getVariantColor = () => {
+    if (selectedVariant.value && selectedVariant.value.color) {
+        return selectedVariant.value.color;
+    }
+    return 'N/A';
+};
+
+const selectVariant = (variant) => {
+    selectedVariant.value = variant;
+};
+
+const isVariantSelected = (variant) => {
+    return selectedVariant.value === variant;
+};
+
+const proceedToCheckout = () => {
+    // Only navigate to checkout without adding to cart
+    closeModal();
+    router.get('/checkout');
+};
+
+const increaseQuantity = () => {
+    const maxStock = getVariantStock();
+    if (quantity.value < maxStock) {
+        quantity.value++;
+    } else {
+        showToast('Maximum stock limit reached!', 'error');
+    }
+};
+
+const decreaseQuantity = () => {
+    if (quantity.value > 1) {
+        quantity.value--;
+    }
+};
+
 // Load data on mount
 onMounted(() => {
     loadStoredData();
@@ -593,13 +703,10 @@ onMounted(() => {
     console.log('authUser from props:', props.authUser);
     console.log('Has session cookie?', document.cookie.includes('laravel_session'));
     
-    // Debug - check if brandInfo and categoryInfo are in props
     console.log('Product brandInfo:', props.product.brandInfo);
     console.log('Product brand name:', props.product.brandInfo?.name);
     console.log('Product categoryInfo:', props.product.categoryInfo);
     console.log('Product category name:', props.product.categoryInfo?.name);
-    
-    // Full product object for debugging
     console.log('Full product object:', props.product);
 });
 
@@ -607,6 +714,14 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('storage', handleStorageChange);
 });
+
+// Render stars function for product cards
+const renderStars = (rating) => {
+    const fullStars = Math.floor(rating);
+    const hasHalfStar = rating % 1 >= 0.5;
+    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+    return { fullStars, hasHalfStar, emptyStars };
+};
 </script>
 
 <template>
@@ -896,7 +1011,6 @@ onUnmounted(() => {
                                                 <span v-if="isReviewOwner(review)" class="ml-1 sm:ml-2 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-1.5 sm:px-2 py-0.5 rounded-full">You</span>
                                             </h4>
                                             <div class="flex items-center gap-0.5 sm:gap-1 mt-0.5 sm:mt-1">
-                                                <!-- Star ratings with gold color for selected, silver for unselected -->
                                                 <svg v-for="i in 5" :key="i" class="w-3.5 h-3.5 sm:w-4 sm:h-4" :class="i <= review.rating ? 'text-yellow-400' : 'text-gray-400'" fill="currentColor" viewBox="0 0 20 20">
                                                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                                 </svg>
@@ -987,93 +1101,166 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <!-- Related Products Section - Show all products from same category -->
+                <!-- Related Products Section - Welcome Page Style -->
                 <div v-if="relatedProducts && relatedProducts.length > 0" class="mt-8 sm:mt-10 md:mt-12">
                     <h2 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-6">Related Products</h2>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5 2xl:grid-cols-5 gap-4 sm:gap-5 md:gap-6 w-full">
                         <div 
                             v-for="relatedProduct in relatedProducts" 
                             :key="relatedProduct.id"
-                            class="group bg-white dark:bg-gray-800 rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden hover:-translate-y-1 flex flex-col"
+                            class="group relative bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-500 overflow-hidden border border-gray-100/80 dark:border-gray-700/50 hover:border-blue-200 dark:hover:border-blue-800/50 flex flex-col"
                         >
-                            <div class="relative overflow-hidden bg-gray-100 dark:bg-gray-700 aspect-square flex-shrink-0 cursor-pointer" @click="viewDetails(relatedProduct)">
+                            <!-- Product Image -->
+                            <div class="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 aspect-square cursor-pointer flex-shrink-0" @click="viewDetails(relatedProduct)">
                                 <img 
                                     :src="getProductMainImage(relatedProduct)" 
                                     :alt="relatedProduct.product_name"
-                                    class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                                    loading="lazy"
                                 >
-                                <div v-if="relatedProduct.discount_percent > 0" class="absolute top-2 left-2 bg-blue-500 text-white px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-bold">
-                                    -{{ relatedProduct.discount_percent }}%
-                                </div>
-                                <div v-if="isInCart(relatedProduct.id)" class="absolute top-2 left-2 bg-green-500 text-white px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-bold flex items-center gap-0.5 sm:gap-1">
-                                    <svg class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                    Cart ({{ getCartQuantity(relatedProduct.id) }})
-                                </div>
-                                <button 
-                                    @click.stop="addToWishlist(relatedProduct)"
-                                    class="absolute top-2 right-2 bg-white/90 dark:bg-gray-800/90 p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-blue-500 hover:text-white"
-                                    :class="{ 'opacity-100 bg-red-500 text-white shadow-lg shadow-red-500/30': wishlistItems.some(item => item.id === relatedProduct.id) }"
-                                >
-                                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" :fill="wishlistItems.some(item => item.id === relatedProduct.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                    </svg>
-                                </button>
-                            </div>
-                            
-                            <div class="p-2.5 sm:p-3 flex flex-col flex-grow">
-                                <div class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mb-0.5 truncate">
-                                    {{ relatedProduct.brandInfo?.name || 'General' }}
+                                
+                                <!-- Badges -->
+                                <div class="absolute top-2 sm:top-3 left-2 sm:left-3 flex flex-col gap-1 sm:gap-1.5 z-10">
+                                    <span v-if="relatedProduct.discount_percent > 0" class="bg-gradient-to-r from-red-500 to-red-600 text-white text-[8px] sm:text-[10px] md:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 md:py-1.5 rounded-full shadow-lg backdrop-blur-sm tracking-wide">
+                                        🔥 {{ relatedProduct.discount_percent }}% OFF
+                                    </span>
+                                    <span v-if="relatedProduct.stock_quantity <= 5 && relatedProduct.stock_quantity > 0" class="bg-gradient-to-r from-amber-500 to-amber-600 text-white text-[8px] sm:text-[10px] md:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 md:py-1.5 rounded-full shadow-lg backdrop-blur-sm animate-pulse tracking-wide">
+                                        ⚡ Only {{ relatedProduct.stock_quantity }} left
+                                    </span>
                                 </div>
                                 
-                                <h3 class="font-semibold text-gray-900 dark:text-white text-xs sm:text-sm mb-1 line-clamp-2 min-h-[2.5rem] cursor-pointer hover:text-blue-600 transition-colors" @click="viewDetails(relatedProduct)">
+                                <!-- Quick Action Buttons -->
+                                <div class="absolute top-2 sm:top-3 right-2 sm:right-3 flex flex-col gap-1.5 sm:gap-2 z-10">
+                                    <button 
+                                        @click.stop="addToWishlist(relatedProduct)"
+                                        class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm p-1.5 sm:p-2 md:p-2.5 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:scale-110 shadow-lg"
+                                        :class="{ 'opacity-100 bg-red-50 dark:bg-red-900/20 scale-110': wishlistItems.some(item => item.id === relatedProduct.id) }"
+                                    >
+                                        <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5" :fill="wishlistItems.some(item => item.id === relatedProduct.id) ? 'currentColor' : 'none'" stroke="currentColor" viewBox="0 0 24 24" :class="{ 'text-red-500': wishlistItems.some(item => item.id === relatedProduct.id), 'text-gray-600 dark:text-gray-300': !wishlistItems.some(item => item.id === relatedProduct.id) }">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        @click.stop="viewDetails(relatedProduct)"
+                                        class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm p-1.5 sm:p-2 md:p-2.5 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:scale-110 shadow-lg"
+                                    >
+                                        <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                
+                                <!-- In Cart Badge -->
+                                <div v-if="isInCart(relatedProduct.id)" class="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 bg-emerald-500/95 backdrop-blur-sm text-white px-2 sm:px-3 py-0.5 sm:py-1 md:py-1.5 rounded-full text-[8px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 shadow-lg z-10">
+                                    <svg class="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    In Cart ({{ getCartQuantity(relatedProduct.id) }})
+                                </div>
+                                
+                                <!-- Add to Cart Feedback Animation -->
+                                <div v-if="addedToCartFeedback[relatedProduct.id]" class="absolute inset-0 bg-emerald-500/40 flex items-center justify-center animate-pulse z-20 backdrop-blur-[2px]">
+                                    <div class="bg-white/90 dark:bg-gray-800/90 rounded-full p-3 sm:p-4 shadow-2xl">
+                                        <svg class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-emerald-500 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Product Information -->
+                            <div class="p-2.5 sm:p-3 md:p-4 lg:p-5 flex flex-col flex-grow">
+                                <!-- Stock Status -->
+                                <div class="flex items-center justify-end mb-1">
+                                    <span v-if="relatedProduct.stock_quantity > 0" class="text-[8px] sm:text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-1.5 sm:px-2.5 py-0.5 rounded-full">
+                                        ● In Stock
+                                    </span>
+                                    <span v-else class="text-[8px] sm:text-[10px] font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 px-1.5 sm:px-2.5 py-0.5 rounded-full">
+                                        ● Out of Stock
+                                    </span>
+                                </div>
+                                
+                                <!-- Product Name -->
+                                <h3 class="font-semibold text-gray-900 dark:text-white text-xs sm:text-sm md:text-base leading-tight mb-1 sm:mb-2 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" @click="viewDetails(relatedProduct)">
                                     {{ relatedProduct.product_name }}
                                 </h3>
                                 
-                                <div class="flex items-center justify-between mb-1.5 sm:mb-2">
-                                    <div>
-                                        <span class="text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">
-                                            {{ formatPrice(relatedProduct.final_price || relatedProduct.price) }}
-                                        </span>
-                                        <span v-if="relatedProduct.discount_percent > 0" class="text-[10px] sm:text-xs text-gray-500 line-through ml-0.5 sm:ml-1">
-                                            {{ formatPrice(relatedProduct.price) }}
-                                        </span>
+                                <!-- Rating -->
+                                <div class="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
+                                    <div class="flex items-center gap-0.5">
+                                        <template v-for="i in 5" :key="i">
+                                            <svg v-if="i <= renderStars(relatedProduct.average_rating || 0).fullStars" class="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                            <svg v-else-if="i === renderStars(relatedProduct.average_rating || 0).fullStars + 1 && renderStars(relatedProduct.average_rating || 0).hasHalfStar" class="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                            <svg v-else class="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 text-gray-300 dark:text-gray-600" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                        </template>
                                     </div>
-                                    <div v-if="relatedProduct.stock_quantity > 0" class="text-[10px] sm:text-xs text-green-600 dark:text-green-400 whitespace-nowrap">
-                                        In Stock
-                                    </div>
-                                    <div v-else class="text-[10px] sm:text-xs text-red-600 dark:text-red-400 whitespace-nowrap">
-                                        Out of Stock
+                                    <span class="text-[10px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                        {{ (relatedProduct.average_rating || 0).toFixed(1) }}
+                                    </span>
+                                    <span class="text-[9px] sm:text-xs text-gray-400 dark:text-gray-500">
+                                        ({{ relatedProduct.total_reviews || 0 }})
+                                    </span>
+                                </div>
+                                
+                                <!-- Price -->
+                                <div class="flex items-end justify-between mb-2 sm:mb-3">
+                                    <div class="flex flex-col">
+                                        <div class="flex items-center gap-1 sm:gap-2">
+                                            <span class="text-sm sm:text-lg md:text-xl lg:text-2xl font-bold text-blue-600 dark:text-blue-400">
+                                                {{ formatPrice(relatedProduct.final_price || relatedProduct.price) }}
+                                            </span>
+                                            <span v-if="relatedProduct.discount_percent > 0" class="text-[8px] sm:text-xs text-gray-400 line-through">
+                                                {{ formatPrice(relatedProduct.price) }}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                                 
-                                <div class="flex gap-1.5 sm:gap-2 mt-auto">
+                                <!-- Action Buttons - Order Now with Cart Icon -->
+                                <div class="flex gap-2 mt-auto">
                                     <button 
-                                        v-if="!isInCart(relatedProduct.id)"
-                                        @click="addToCart(relatedProduct)"
+                                        @click="openOrderModal(relatedProduct)"
                                         :disabled="relatedProduct.stock_quantity === 0"
-                                        class="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-medium py-1 sm:py-1.5 rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-[10px] sm:text-xs whitespace-nowrap"
+                                        class="order-now-btn flex-1 relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 dark:from-purple-500 dark:to-indigo-500 dark:hover:from-purple-600 dark:hover:to-indigo-600 text-white font-bold py-3 sm:py-3.5 px-4 sm:px-5 rounded-lg transition-all duration-500 transform hover:scale-[1.02] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-sm sm:text-base md:text-lg flex items-center justify-center gap-2 overflow-hidden group/order"
                                     >
-                                        Add to Cart
-                                    </button>
-                                    <button 
-                                        v-else
-                                        @click="addToCart(relatedProduct)"
-                                        :disabled="relatedProduct.stock_quantity === 0"
-                                        class="flex-1 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600 text-white font-medium py-1 sm:py-1.5 rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-0.5 sm:gap-1 text-[10px] sm:text-xs whitespace-nowrap"
-                                    >
-                                        <svg class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        Added ({{ getCartQuantity(relatedProduct.id) }})
+                                        <!-- Gradient Slide Background -->
+                                        <span class="absolute inset-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 transform -translate-x-full group-hover/order:translate-x-0 transition-transform duration-700 ease-in-out"></span>
+                                        
+                                        <!-- Button Content -->
+                                        <span class="relative z-10 flex items-center gap-2 text-white transition-colors duration-300">
+                                            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
+                                            Order Now
+                                        </span>
                                     </button>
                                     
+                                    <!-- Add to Cart Icon Button -->
                                     <button 
-                                        @click="viewDetails(relatedProduct)"
-                                        class="px-2 sm:px-3 bg-gray-600 hover:bg-gray-700 text-white font-medium py-1 sm:py-1.5 rounded-lg transition-all duration-300 transform hover:scale-105 text-[10px] sm:text-xs whitespace-nowrap"
+                                        @click="addToCart(relatedProduct)"
+                                        :disabled="relatedProduct.stock_quantity === 0"
+                                        class="relative bg-blue-600 hover:bg-gradient-to-r hover:from-green-500 hover:to-emerald-500 dark:bg-blue-500 dark:hover:bg-gradient-to-r dark:hover:from-green-500 dark:hover:to-emerald-500 text-white p-2.5 sm:p-3 rounded-lg transition-all duration-300 transform hover:scale-110 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center min-w-[44px] sm:min-w-[48px] group/cart"
+                                        title="Add to Cart"
                                     >
-                                        View
+                                        <!-- Cart Icon -->
+                                        <svg v-if="!isInCart(relatedProduct.id)" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        </svg>
+                                        
+                                        <!-- Checkmark when in cart -->
+                                        <svg v-else class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        
+                                        <!-- Added badge ring -->
+                                        <span v-if="isInCart(relatedProduct.id)" class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-gray-800 animate-pulse"></span>
                                     </button>
                                 </div>
                             </div>
@@ -1105,6 +1292,170 @@ onUnmounted(() => {
                 >
                     Close ✕
                 </button>
+            </div>
+        </div>
+
+        <!-- Order Now Modal -->
+        <div v-if="showModal" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full p-5 animate-slideUp max-h-[80vh] overflow-y-auto">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xl font-bold text-gray-900 dark:text-white">Choose Variant</h3>
+                    <button @click="closeModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Product Info -->
+                <div v-if="selectedProduct" class="mb-3">
+                    <div class="flex items-center gap-3 mb-3">
+                        <img :src="getProductMainImage(selectedProduct)" alt="Product" class="w-16 h-16 rounded-lg object-cover">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-semibold text-gray-900 dark:text-white text-base line-clamp-1">{{ selectedProduct.product_name }}</h4>
+                            <p class="text-lg font-bold text-blue-600 dark:text-blue-400">{{ formatPrice(getVariantPrice()) }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Product Details -->
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Brand</span>
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ selectedProduct.brandInfo?.name || 'No Brand' }}</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Availability</span>
+                            <span :class="getVariantStock() > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'" class="text-sm font-medium">
+                                {{ getVariantStock() > 0 ? 'In Stock' : 'Out of Stock' }}
+                            </span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Size</span>
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ getVariantSize() }}</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Color</span>
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ getVariantColor() }}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Variant Selection -->
+                    <div v-if="selectedProduct.variants && selectedProduct.variants.length > 0" class="mb-3">
+                        <div class="mb-2">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Select Color</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button 
+                                    v-for="variant in selectedProduct.variants" 
+                                    :key="variant.id || variant"
+                                    @click="selectVariant(variant)"
+                                    class="px-3 py-1.5 rounded-lg border-2 text-sm font-medium transition-all duration-300 transform hover:scale-105"
+                                    :class="[
+                                        isVariantSelected(variant) 
+                                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 shadow-md' 
+                                            : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+                                    ]"
+                                >
+                                    <span class="flex items-center gap-2">
+                                        <span 
+                                            class="w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600 inline-block"
+                                            :style="{ backgroundColor: variant.color ? variant.color.toLowerCase() : '#cccccc' }"
+                                        ></span>
+                                        {{ variant.color || 'Default' }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Select Size</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button 
+                                    v-for="variant in selectedProduct.variants" 
+                                    :key="variant.id || variant"
+                                    @click="selectVariant(variant)"
+                                    class="px-3 py-1.5 rounded-lg border-2 text-sm font-medium transition-all duration-300 transform hover:scale-105 min-w-[44px] text-center"
+                                    :class="[
+                                        isVariantSelected(variant) 
+                                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 shadow-md' 
+                                            : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+                                    ]"
+                                >
+                                    {{ variant.size || 'N/A' }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quantity -->
+                    <div class="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg mb-3">
+                        <span class="text-sm text-gray-600 dark:text-gray-400">Quantity</span>
+                        <div class="flex items-center gap-2">
+                            <button 
+                                @click="decreaseQuantity"
+                                :disabled="quantity <= 1"
+                                class="w-8 h-8 flex items-center justify-center bg-white dark:bg-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors border border-gray-300 dark:border-gray-500"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                                </svg>
+                            </button>
+                            <span class="w-8 text-center font-semibold text-gray-900 dark:text-white text-base">{{ quantity }}</span>
+                            <button 
+                                @click="increaseQuantity"
+                                :disabled="quantity >= getVariantStock()"
+                                class="w-8 h-8 flex items-center justify-center bg-white dark:bg-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors border border-gray-300 dark:border-gray-500"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Total Price -->
+                <div class="border-t border-gray-200 dark:border-gray-700 pt-2 mb-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total</span>
+                        <span class="text-xl font-bold text-blue-600 dark:text-blue-400">
+                            {{ formatPrice(getVariantPrice() * quantity) }}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Modal Actions -->
+                <div class="flex gap-2">
+                    <button 
+                        @click="closeModal"
+                        class="flex-1 relative bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-semibold rounded-lg transition-all duration-500 transform hover:scale-[1.02] hover:shadow-lg text-sm px-4 py-2 overflow-hidden group/cancel"
+                    >
+                        <span class="absolute inset-0 bg-gradient-to-r from-red-400 via-red-500 to-red-600 transform -translate-x-full group-hover/cancel:translate-x-0 transition-transform duration-700 ease-in-out"></span>
+                        <span class="relative z-10 flex items-center justify-center gap-2 transition-colors duration-300 group-hover/cancel:text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            Cancel
+                        </span>
+                    </button>
+                    
+                    <button 
+                        @click="proceedToCheckout"
+                        :disabled="getVariantStock() === 0"
+                        class="flex-1 relative bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-500 transform hover:scale-[1.02] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-sm px-4 py-2 flex items-center justify-center gap-2 overflow-hidden group/buy"
+                    >
+                        <span class="absolute inset-0 bg-gradient-to-r from-green-400 via-emerald-500 to-teal-600 transform -translate-x-full group-hover/buy:translate-x-0 transition-transform duration-700 ease-in-out"></span>
+                        <span class="relative z-10 flex items-center justify-center gap-2 transition-colors duration-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 9l3 3m0 0l-3 3m3-3H8m13 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Buy Now
+                        </span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -1186,5 +1537,32 @@ onUnmounted(() => {
 
 .animate-slideUp {
     animation: slideUp 0.3s ease-out forwards;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.animate-bounce {
+    animation: bounce 0.5s ease-in-out;
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-fadeIn {
+    animation: fadeIn 0.3s ease-out forwards;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
 }
 </style>

@@ -320,7 +320,7 @@
                     </div>
                     <div class="grid-item">
                         <label>Total</label>
-                        <p><strong>৳{{ number_format($order->total, 2) }}</strong></p>
+                        <p><strong>BDT {{ number_format($order->total, 2) }}</strong></p>
                     </div>
                     <div class="grid-item">
                         <label>Order Status</label>

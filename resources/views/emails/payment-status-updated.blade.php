@@ -330,7 +330,7 @@
             
             <div class="order-card">
                 <p><strong>Order #:</strong> <span>{{ $order->order_number }}</span></p>
-                <p><strong>Total:</strong> <span>৳{{ number_format($order->total, 2) }}</span></p>
+                <p><strong>Total:</strong> <span>BDT {{ number_format($order->total, 2) }}</span></p>
                 <p><strong>Order Status:</strong> <span>{{ ucfirst($order->order_status) }}</span></p>
             </div>
             

@@ -22,7 +22,8 @@ class ProductController extends Controller
                     $query->orderBy('is_main', 'desc')->orderBy('order', 'asc');
                 },
                 'variants',
-                'categoryInfo'  // Load category relationship
+                'categoryInfo',  // Load category relationship
+                'brandInfo'      // Load brand relationship
             ])->latest()->get();
             
             // Get all categories with hierarchy for dropdown
@@ -45,6 +46,9 @@ class ProductController extends Controller
                 
                 // Add category name to product
                 $product->category_name = $product->categoryInfo?->name;
+                
+                // Add brand name to product
+                $product->brand_name = $product->brandInfo?->name;
             }
             
             // Debug - check if ratings are being fetched
@@ -54,6 +58,7 @@ class ProductController extends Controller
                     'id' => $products->first()->id,
                     'name' => $products->first()->product_name,
                     'category_name' => $products->first()->category_name,
+                    'brand_name' => $products->first()->brand_name,
                     'average_rating' => $products->first()->average_rating ?? 0,
                     'total_reviews' => $products->first()->total_reviews ?? 0,
                 ] : null
@@ -147,7 +152,8 @@ class ProductController extends Controller
             $products = $query->with([
                 'images',
                 'variants',
-                'categoryInfo'
+                'categoryInfo',
+                'brandInfo'      // Load brand relationship
             ])->orderBy('created_at', 'desc')->get();
             
             foreach ($products as $product) {
@@ -177,6 +183,9 @@ class ProductController extends Controller
                 
                 // Add category name
                 $product->category_name = $product->categoryInfo?->name;
+                
+                // Add brand name
+                $product->brand_name = $product->brandInfo?->name;
             }
             
             return response()->json([

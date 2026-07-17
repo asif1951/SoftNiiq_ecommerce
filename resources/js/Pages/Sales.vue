@@ -1046,12 +1046,12 @@ const restoreOrder = () => {
                                             >
                                                 Edit
                                             </button>
-                                            <button 
+                                            <!-- <button 
                                                 @click="openDeleteModal(order)"
                                                 class="text-red-600 hover:text-red-900"
                                             >
                                                 Delete
-                                            </button>
+                                            </button> -->
                                         </template>
                                         <template v-else>
                                             <button 

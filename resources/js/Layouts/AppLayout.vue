@@ -22,6 +22,10 @@ const props = defineProps({
         type: Number,
         default: 0
     },
+    compareCount: {
+        type: Number,
+        default: 0
+    },
     laravelVersion: {
         type: String,
         default: '',
@@ -78,6 +82,7 @@ const wishlistModalOpen = ref(false);
 
 const cartItems = ref([]);
 const wishlistItems = ref([]);
+const compareItems = ref([]);
 
 const loadCartData = () => {
     console.log('🔄 Loading cart data from localStorage');
@@ -91,6 +96,11 @@ const loadCartData = () => {
         wishlistItems.value = JSON.parse(storedWishlist);
         console.log('❤️ Wishlist items loaded:', wishlistItems.value.length);
     }
+    const storedCompare = localStorage.getItem('compare');
+    if (storedCompare) {
+        compareItems.value = JSON.parse(storedCompare);
+        console.log('📊 Compare items loaded:', compareItems.value.length);
+    }
 };
 
 const saveCart = () => {
@@ -102,6 +112,12 @@ const saveCart = () => {
 const saveWishlist = () => {
     localStorage.setItem('wishlist', JSON.stringify(wishlistItems.value));
     window.dispatchEvent(new CustomEvent('wishlist-updated'));
+    window.dispatchEvent(new Event('storage'));
+};
+
+const saveCompare = () => {
+    localStorage.setItem('compare', JSON.stringify(compareItems.value));
+    window.dispatchEvent(new CustomEvent('compare-updated'));
     window.dispatchEvent(new Event('storage'));
 };
 
@@ -145,6 +161,14 @@ const removeFromWishlist = (productId) => {
     saveWishlist();
     if (window.removeFromWishlistSync) {
         window.removeFromWishlistSync(productId);
+    }
+};
+
+const removeFromCompare = (productId) => {
+    compareItems.value = compareItems.value.filter(item => item.id !== productId);
+    saveCompare();
+    if (window.removeFromCompareSync) {
+        window.removeFromCompareSync(productId);
     }
 };
 
@@ -201,6 +225,11 @@ const handleCheckout = () => {
     }
 };
 
+// Navigate to Compare Page
+const navigateToCompare = () => {
+    router.visit('/compare');
+};
+
 onMounted(() => {
     console.log('🚀 Navigation component mounted');
     console.log('🔍 Is logged in:', isLoggedIn.value);
@@ -210,6 +239,7 @@ onMounted(() => {
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('cart-updated', handleStorageChange);
     window.addEventListener('wishlist-updated', handleStorageChange);
+    window.addEventListener('compare-updated', handleStorageChange);
     
     const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
     if (redirectUrl && isLoggedIn.value) {
@@ -223,6 +253,7 @@ onUnmounted(() => {
     window.removeEventListener('storage', handleStorageChange);
     window.removeEventListener('cart-updated', handleStorageChange);
     window.removeEventListener('wishlist-updated', handleStorageChange);
+    window.removeEventListener('compare-updated', handleStorageChange);
 });
 
 const userInitials = computed(() => {
@@ -270,237 +301,239 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
 
 <template>
     <!-- Navbar - Premium Professional Design -->
-    <nav class="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 fixed top-0 w-full z-50 shadow-sm hover:shadow-md transition-shadow duration-300">
-        <div class="max-w-full mx-auto px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16">
-            <div class="flex justify-between items-center h-16 sm:h-18 lg:h-20">
-                
-                <!-- Logo Section - Smaller Logo Size -->
-                <Link href="/" class="flex items-center space-x-2 sm:space-x-3 flex-shrink-0 group">
-                    <div class="relative">
-                        <!-- Premium Logo Container -->
-                        <div class="relative bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 rounded-xl p-1 sm:p-1.5 shadow-md group-hover:shadow-xl transition-all duration-500 group-hover:scale-105 border border-blue-100 dark:border-gray-700">
-                            <img 
-                                src="/logo.jpeg" 
-                                alt="SoftNiiq" 
-                                class="h-6 w-auto sm:h-7 md:h-8 lg:h-9 rounded-lg object-cover"
-                            >
-                        </div>
-                        <!-- Premium Accent Ring -->
-                        <div class="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-blue-400/20 to-indigo-400/20 blur-sm group-hover:blur-md transition-all duration-500"></div>
+<nav class="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 fixed top-0 w-full z-50 shadow-sm hover:shadow-md transition-shadow duration-300">
+    <div class="max-w-full mx-auto px-2 xs:px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16">
+        <div class="flex justify-between items-center h-14 xs:h-16 sm:h-18 md:h-20 lg:h-20 xl:h-20">
+            
+            <!-- Logo Section - Fully Responsive -->
+            <Link href="/" class="flex items-center space-x-1.5 xs:space-x-2 sm:space-x-2.5 md:space-x-3 flex-shrink-0 group">
+                <div class="relative">
+                    <div class="relative bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 rounded-lg xs:rounded-xl p-0.5 xs:p-1 sm:p-1.5 shadow-md group-hover:shadow-xl transition-all duration-500 group-hover:scale-105 border border-blue-100 dark:border-gray-700">
+                        <img 
+                            src="/logo.jpeg" 
+                            alt="SoftNiiq" 
+                            class="h-5 xs:h-6 sm:h-7 md:h-8 lg:h-9 xl:h-10 w-auto rounded object-cover"
+                        >
                     </div>
-                    
-                    <div class="flex flex-col">
-                        <span class="text-base sm:text-lg md:text-xl lg:text-2xl font-bold tracking-tight">
-                            <span class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-indigo-400 dark:to-blue-400">
-                                SoftNiiq
-                            </span>
-                        </span>
-                    </div>
-                </Link>
-
-                <!-- Navigation Links - Larger Font Sizes -->
-                <div class="hidden lg:flex items-center space-x-1 xl:space-x-2">
-                    <Link href="/" class="px-3 xl:px-4 py-2 text-base xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
-                        <span class="relative z-10">Home</span>
-                        <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
-                        <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
-                    </Link>
-                    
-                    <Link href="/deals" class="px-3 xl:px-4 py-2 text-base xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
-                        <span class="relative z-10 flex items-center gap-1">
-                            Deals
-                            <span class="text-[11px] bg-red-500 text-white px-1.5 py-0.5 rounded-full animate-pulse">Hot</span>
-                        </span>
-                        <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
-                        <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
-                    </Link>
-                    
-                    <Link :href="route('new-arrivals')" class="px-3 xl:px-4 py-2 text-base xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
-                        <span class="relative z-10">New Arrivals</span>
-                        <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
-                        <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
-                    </Link>
-                    
-                    <Link :href="route('contact')" class="px-3 xl:px-4 py-2 text-base xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
-                        <span class="relative z-10">Contact</span>
-                        <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
-                        <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
-                    </Link>
+                    <div class="absolute -inset-0.5 rounded-lg xs:rounded-xl bg-gradient-to-r from-blue-400/20 to-indigo-400/20 blur-sm group-hover:blur-md transition-all duration-500"></div>
                 </div>
+                
+                <div class="flex flex-col">
+                    <span class="text-xs xs:text-sm sm:text-base md:text-xl lg:text-2xl xl:text-2xl font-bold tracking-tight">
+                        <span class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-indigo-400 dark:to-blue-400">
+                            SoftNiiq
+                        </span>
+                    </span>
+                </div>
+            </Link>
 
-                <!-- Search Bar - Larger Font -->
-                <div class="hidden md:flex flex-1 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg mx-2 md:mx-3 lg:mx-4">
-                    <div class="relative w-full">
-                        <div class="absolute inset-0 bg-gradient-to-r from-blue-400/5 to-indigo-400/5 rounded-full blur-2xl"></div>
-                        <div class="relative flex items-center bg-gray-50 dark:bg-gray-800 rounded-full border border-gray-200 dark:border-gray-700 focus-within:border-blue-400 dark:focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-400/20 dark:focus-within:ring-blue-500/20 transition-all duration-300 hover:shadow-md">
-                            <input 
-                                v-model="globalSearch"
-                                type="text" 
-                                placeholder="Search products..." 
-                                class="w-full px-4 py-2.5 bg-transparent text-gray-900 dark:text-white text-base placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none rounded-full"
-                            >
-                            <button class="absolute right-1 p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-300 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <!-- Navigation Links - Responsive Breakpoints -->
+            <div class="hidden lg:flex xl:flex 2xl:flex items-center space-x-0.5 xl:space-x-1 2xl:space-x-2">
+                <Link href="/" class="px-1.5 xl:px-3 2xl:px-4 py-1 xl:py-1.5 2xl:py-2 text-xs xl:text-sm 2xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
+                    <span class="relative z-10">Home</span>
+                    <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
+                    <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
+                </Link>
+                
+                <Link href="/deals" class="px-1.5 xl:px-3 2xl:px-4 py-1 xl:py-1.5 2xl:py-2 text-xs xl:text-sm 2xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
+                    <span class="relative z-10 flex items-center gap-0.5 xl:gap-1">
+                        Deals
+                        <span class="text-[8px] xl:text-[10px] 2xl:text-[11px] bg-red-500 text-white px-1 xl:px-1.5 2xl:px-2 py-0.5 rounded-full animate-pulse">Hot</span>
+                    </span>
+                    <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
+                    <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
+                </Link>
+                
+                <Link :href="route('new-arrivals')" class="px-1.5 xl:px-3 2xl:px-4 py-1 xl:py-1.5 2xl:py-2 text-xs xl:text-sm 2xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
+                    <span class="relative z-10">New Arrivals</span>
+                    <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
+                    <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
+                </Link>
+                
+                <Link :href="route('contact')" class="px-1.5 xl:px-3 2xl:px-4 py-1 xl:py-1.5 2xl:py-2 text-xs xl:text-sm 2xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
+                    <span class="relative z-10">Contact</span>
+                    <span class="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-lg scale-0 group-hover:scale-100 transition-transform duration-300"></span>
+                    <span class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
+                </Link>
+            </div>
+
+            <!-- Search Bar - Fully Responsive -->
+            <div class="hidden sm:flex md:flex flex-1 max-w-[80px] xs:max-w-[100px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px] xl:max-w-[260px] 2xl:max-w-sm mx-0.5 xs:mx-1 sm:mx-1 md:mx-2 lg:mx-2.5 xl:mx-3">
+                <div class="relative w-full">
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-400/5 to-indigo-400/5 rounded-full blur-2xl"></div>
+                    <div class="relative flex items-center bg-gray-50 dark:bg-gray-800 rounded-full border border-gray-200 dark:border-gray-700 focus-within:border-blue-400 dark:focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-400/20 dark:focus-within:ring-blue-500/20 transition-all duration-300 hover:shadow-md">
+                        <input 
+                            v-model="globalSearch"
+                            type="text" 
+                            placeholder="Search..." 
+                            class="w-full px-2 xs:px-2.5 sm:px-3 md:px-3.5 lg:px-4 py-1 xs:py-1.5 sm:py-2 md:py-2.5 bg-transparent text-gray-900 dark:text-white text-[10px] xs:text-xs sm:text-sm md:text-base placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none rounded-full"
+                        >
+                        <button class="absolute right-0.5 xs:right-1 p-0.5 xs:p-1 sm:p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-300 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 xs:h-3.5 xs:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons - Fully Responsive -->
+            <div class="flex items-center space-x-0.5 xs:space-x-1 sm:space-x-1 md:space-x-1.5 lg:space-x-2 xl:space-x-2.5">
+                
+                <!-- Compare Button -->
+                <button @click="navigateToCompare" class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                    </svg>
+                    <span v-if="compareItems.length > 0" class="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-[8px] xs:text-[9px] sm:text-[10px] md:text-[11px] font-bold rounded-full h-3 w-3 xs:h-3.5 xs:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-900 transform group-hover:scale-110 transition-transform duration-300">
+                        {{ compareItems.length }}
+                    </span>
+                </button>
+
+                <!-- Wishlist Button -->
+                <button @click="wishlistModalOpen = true" class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                    <span v-if="wishlistItems.length > 0" class="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[8px] xs:text-[9px] sm:text-[10px] md:text-[11px] font-bold rounded-full h-3 w-3 xs:h-3.5 xs:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-900 transform group-hover:scale-110 transition-transform duration-300">
+                        {{ wishlistItems.length }}
+                    </span>
+                </button>
+
+                <!-- Cart Button -->
+                <button @click="cartModalOpen = true" class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                    <span v-if="getCartCount > 0" class="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[8px] xs:text-[9px] sm:text-[10px] md:text-[11px] font-bold rounded-full h-3 w-3 xs:h-3.5 xs:w-3.5 sm:h-4 sm:w-4 md:h-5 md:w-5 flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-900 transform group-hover:scale-110 transition-transform duration-300">
+                        {{ getCartCount }}
+                    </span>
+                </button>
+
+                <!-- User Menu -->
+                <div v-if="isLoggedIn" class="relative group ml-0.5 xs:ml-0.5 sm:ml-1">
+                    <button class="flex items-center space-x-0.5 xs:space-x-1 sm:space-x-1.5 p-0.5 xs:p-1 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-300 border border-transparent hover:border-gray-200 dark:hover:border-gray-700">
+                        <div class="w-5 h-5 xs:w-6 xs:h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-300">
+                            <span class="text-white font-semibold text-[8px] xs:text-[10px] sm:text-xs md:text-sm lg:text-base">{{ userInitials }}</span>
+                        </div>
+                        <span class="hidden xs:hidden sm:inline-block text-[10px] xs:text-xs sm:text-sm md:text-base font-medium text-gray-700 dark:text-gray-300">{{ userName }}</span>
+                        <svg class="hidden xs:hidden sm:block w-2 h-2 xs:w-2.5 xs:h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4 text-gray-400 transition-transform duration-300 group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    
+                    <!-- Dropdown Menu -->
+                    <div class="absolute right-0 mt-2 w-44 xs:w-48 sm:w-52 md:w-56 lg:w-60 xl:w-64 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50 overflow-hidden">
+                        <div class="px-2.5 xs:px-3 sm:px-3.5 md:px-4 py-2 xs:py-2.5 sm:py-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-700/50 border-b border-gray-100 dark:border-gray-700">
+                            <p class="text-xs xs:text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">{{ user?.name }}</p>
+                            <p class="text-[10px] xs:text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 truncate">{{ user?.email }}</p>
+                        </div>
+                        
+                        <div class="p-1 xs:p-1.5 space-y-0.5">
+                            <Link :href="route('profile.edit')" class="flex items-center space-x-2 xs:space-x-2.5 sm:space-x-3 px-2 xs:px-2.5 sm:px-3 py-1.5 xs:py-2 sm:py-2.5 text-[10px] xs:text-xs sm:text-sm md:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
+                                <svg class="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
+                                <span>My Profile</span>
+                            </Link>
+                            
+                            <Link href="/orders" class="flex items-center space-x-2 xs:space-x-2.5 sm:space-x-3 px-2 xs:px-2.5 sm:px-3 py-1.5 xs:py-2 sm:py-2.5 text-[10px] xs:text-xs sm:text-sm md:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
+                                <svg class="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                                </svg>
+                                <span>My Orders</span>
+                            </Link>
+                            
+                            <Link v-if="isAdmin" :href="route('dashboard')" class="flex items-center space-x-2 xs:space-x-2.5 sm:space-x-3 px-2 xs:px-2.5 sm:px-3 py-1.5 xs:py-2 sm:py-2.5 text-[10px] xs:text-xs sm:text-sm md:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
+                                <svg class="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                                <span>Admin Dashboard</span>
+                                <span class="ml-auto text-[7px] xs:text-[8px] sm:text-[9px] md:text-[10px] lg:text-[11px] bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 px-1 xs:px-1.5 sm:px-2 py-0.5 rounded-full">Admin</span>
+                            </Link>
+                        </div>
+                        
+                        <div class="border-t border-gray-100 dark:border-gray-700 my-0.5 xs:my-1"></div>
+                        
+                        <div class="p-1 xs:p-1.5">
+                            <button @click="logout" class="flex items-center space-x-2 xs:space-x-2.5 sm:space-x-3 w-full text-left px-2 xs:px-2.5 sm:px-3 py-1.5 xs:py-2 sm:py-2.5 text-[10px] xs:text-xs sm:text-sm md:text-base text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200 group">
+                                <svg class="w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 text-red-400 group-hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                <span>Logout</span>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Action Buttons - Larger Icons -->
-                <div class="flex items-center space-x-0.5 sm:space-x-1 md:space-x-1.5 lg:space-x-2">
-                    
-                    <!-- Compare Button -->
-                    <Link href="/compare" class="hidden lg:flex p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                        </svg>
-                    </Link>
-
-                    <!-- Wishlist Button -->
-                    <button @click="wishlistModalOpen = true" class="relative p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                        <span v-if="wishlistItems.length > 0" class="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-900 transform group-hover:scale-110 transition-transform duration-300">
-                            {{ wishlistItems.length }}
-                        </span>
-                    </button>
-
-                    <!-- Cart Button -->
-                    <button @click="cartModalOpen = true" class="relative p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                        </svg>
-                        <span v-if="getCartCount > 0" class="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[11px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-900 transform group-hover:scale-110 transition-transform duration-300">
-                            {{ getCartCount }}
-                        </span>
-                    </button>
-
-                    <!-- User Menu - Larger Font -->
-                    <div v-if="isLoggedIn" class="relative group ml-1">
-                        <button class="flex items-center space-x-1.5 p-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-300 border border-transparent hover:border-gray-200 dark:hover:border-gray-700">
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md group-hover:shadow-lg transition-all duration-300">
-                                <span class="text-white font-semibold text-base">{{ userInitials }}</span>
-                            </div>
-                            <span class="hidden sm:inline-block text-base font-medium text-gray-700 dark:text-gray-300">{{ userName }}</span>
-                            <svg class="hidden sm:block w-4 h-4 text-gray-400 transition-transform duration-300 group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </button>
-                        
-                        <!-- Dropdown Menu - Larger Font -->
-                        <div class="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-100 dark:border-gray-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100 z-50 overflow-hidden">
-                            <!-- User Info -->
-                            <div class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-700/50 border-b border-gray-100 dark:border-gray-700">
-                                <p class="text-base font-semibold text-gray-900 dark:text-white">{{ user?.name }}</p>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ user?.email }}</p>
-                            </div>
-                            
-                            <!-- Menu Items -->
-                            <div class="p-1.5 space-y-0.5">
-                                <Link :href="route('profile.edit')" class="flex items-center space-x-3 px-3 py-2.5 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
-                                    <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                    <span>My Profile</span>
-                                </Link>
-                                
-                                <Link href="/orders" class="flex items-center space-x-3 px-3 py-2.5 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
-                                    <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                                    </svg>
-                                    <span>My Orders</span>
-                                </Link>
-                                
-                                <Link v-if="isAdmin" :href="route('dashboard')" class="flex items-center space-x-3 px-3 py-2.5 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200 group">
-                                    <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                    </svg>
-                                    <span>Admin Dashboard</span>
-                                    <span class="ml-auto text-[11px] bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 px-2 py-0.5 rounded-full">Admin</span>
-                                </Link>
-                            </div>
-                            
-                            <!-- Divider -->
-                            <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
-                            
-                            <!-- Logout -->
-                            <div class="p-1.5">
-                                <button @click="logout" class="flex items-center space-x-3 w-full text-left px-3 py-2.5 text-base text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200 group">
-                                    <svg class="w-5 h-5 text-red-400 group-hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                    </svg>
-                                    <span>Logout</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Auth Buttons - Larger Font -->
-                    <div v-else class="flex items-center space-x-1 sm:space-x-2">
-                        <Link
-                            v-if="canLogin"
-                            :href="route('login')"
-                            class="px-3 sm:px-4 py-1.5 sm:py-2 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 whitespace-nowrap"
-                        >
-                            Sign In
-                        </Link>
-                        <Link
-                            v-if="canRegister"
-                            :href="route('register')"
-                            class="px-4 sm:px-5 py-1.5 sm:py-2 text-base font-medium bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 whitespace-nowrap relative overflow-hidden group"
-                        >
-                            <span class="relative z-10">Get Started</span>
-                            <div class="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                        </Link>
-                    </div>
-
-                    <!-- Mobile Menu Button -->
-                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="lg:hidden p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-300 ml-0.5">
-                        <svg v-if="!mobileMenuOpen" class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                        <svg v-else class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Mobile Search -->
-            <div v-show="searchOpen" class="md:hidden py-2 border-t border-gray-100 dark:border-gray-800">
-                <div class="relative w-full">
-                    <input 
-                        v-model="globalSearch"
-                        type="text" 
-                        placeholder="Search products..." 
-                        class="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
+                <!-- Auth Buttons -->
+                <div v-else class="flex items-center space-x-0.5 xs:space-x-1 sm:space-x-1.5 md:space-x-2">
+                    <Link
+                        v-if="canLogin"
+                        :href="route('login')"
+                        class="px-1.5 xs:px-2 sm:px-2.5 md:px-3 lg:px-4 py-0.5 xs:py-1 sm:py-1.5 md:py-2 text-[9px] xs:text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 whitespace-nowrap"
                     >
-                    <button class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Mobile Menu - Larger Font -->
-            <div v-show="mobileMenuOpen" class="lg:hidden py-3 border-t border-gray-100 dark:border-gray-800">
-                <div class="space-y-1">
-                    <Link href="/" class="block px-3 py-3 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">Home</Link>
-                    <Link href="/deals" class="block px-3 py-3 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-2">
-                        Deals
-                        <span class="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded-full animate-pulse">Hot</span>
+                        Sign In
                     </Link>
-                    <Link :href="route('new-arrivals')" class="block px-3 py-3 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">New Arrivals</Link>
-                    <Link :href="route('contact')" class="block px-3 py-3 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">Contact</Link>
-                    <Link href="/compare" class="block px-3 py-3 text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">Compare</Link>
+                    <Link
+                        v-if="canRegister"
+                        :href="route('register')"
+                        class="px-2 xs:px-2.5 sm:px-3 md:px-4 lg:px-5 py-0.5 xs:py-1 sm:py-1.5 md:py-2 text-[9px] xs:text-[10px] sm:text-xs md:text-sm lg:text-base font-medium bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 whitespace-nowrap relative overflow-hidden group"
+                    >
+                        <span class="relative z-10">Get Started</span>
+                        <div class="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    </Link>
                 </div>
+
+                <!-- Mobile Menu Button -->
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="lg:hidden xl:hidden 2xl:hidden p-1 xs:p-1.5 sm:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-300 ml-0.5">
+                    <svg v-if="!mobileMenuOpen" class="h-4 w-4 xs:h-5 xs:w-5 sm:h-5.5 sm:w-5.5 md:h-6 md:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <svg v-else class="h-4 w-4 xs:h-5 xs:w-5 sm:h-5.5 sm:w-5.5 md:h-6 md:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
         </div>
-    </nav>
+
+        <!-- Mobile Search -->
+        <div v-show="searchOpen" class="sm:hidden md:hidden py-1.5 xs:py-2 border-t border-gray-100 dark:border-gray-800">
+            <div class="relative w-full">
+                <input 
+                    v-model="globalSearch"
+                    type="text" 
+                    placeholder="Search products..." 
+                    class="w-full px-3 xs:px-4 py-1.5 xs:py-2 sm:py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-xs xs:text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
+                >
+                <button class="absolute right-1.5 xs:right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 xs:h-5 xs:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div v-show="mobileMenuOpen" class="lg:hidden xl:hidden 2xl:hidden py-2 xs:py-3 border-t border-gray-100 dark:border-gray-800">
+            <div class="space-y-0.5 xs:space-y-1">
+                <Link href="/" class="block px-2.5 xs:px-3 py-2 xs:py-2.5 sm:py-3 text-xs xs:text-sm sm:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">Home</Link>
+                <Link href="/deals" class="block px-2.5 xs:px-3 py-2 xs:py-2.5 sm:py-3 text-xs xs:text-sm sm:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-1.5 xs:gap-2">
+                    Deals
+                    <span class="text-[8px] xs:text-[9px] sm:text-[10px] lg:text-[11px] bg-red-500 text-white px-1.5 xs:px-2 py-0.5 rounded-full animate-pulse">Hot</span>
+                </Link>
+                <Link :href="route('new-arrivals')" class="block px-2.5 xs:px-3 py-2 xs:py-2.5 sm:py-3 text-xs xs:text-sm sm:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">New Arrivals</Link>
+                <Link :href="route('contact')" class="block px-2.5 xs:px-3 py-2 xs:py-2.5 sm:py-3 text-xs xs:text-sm sm:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors">Contact</Link>
+                <button @click="navigateToCompare" class="block w-full text-left px-2.5 xs:px-3 py-2 xs:py-2.5 sm:py-3 text-xs xs:text-sm sm:text-base text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center justify-between">
+                    <span>Compare</span>
+                    <span v-if="compareItems.length > 0" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-[8px] xs:text-[9px] sm:text-[10px] lg:text-[11px] font-bold rounded-full h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 flex items-center justify-center">
+                        {{ compareItems.length }}
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
 
     <!-- Main Content - Full Width -->
     <div class="bg-gray-50 dark:bg-gray-900 min-h-screen pt-16 lg:pt-20">
@@ -755,6 +788,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
             </div>
         </div>
     </div>
+
 </template>
 
 <style scoped>

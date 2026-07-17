@@ -193,4 +193,14 @@ Route::get('/contact', function () {
         'phpVersion' => PHP_VERSION,
     ]);
 })->name('contact');
+
+// Compare Route
+Route::get('/compare', function () {
+    return Inertia::render('Compare', [
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+        'laravelVersion' => Application::VERSION,
+        'phpVersion' => PHP_VERSION,
+    ]);
+})->name('compare');
 require __DIR__.'/auth.php';

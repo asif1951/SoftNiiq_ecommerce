@@ -88,7 +88,7 @@ class DealsController extends Controller
     }
 
     /**
-     * Transform product to include image URLs
+     * Transform product to include image URLs, brand, color, size
      */
     private function transformProduct($product)
     {
@@ -138,21 +138,59 @@ class DealsController extends Controller
             $categoryName = $product->category_name;
         }
         
+        // Get brand name
+        $brandName = 'No Brand';
+        if (isset($product->brandInfo) && $product->brandInfo) {
+            $brandName = $product->brandInfo->name ?? 'No Brand';
+        } elseif (isset($product->brand) && is_string($product->brand)) {
+            $brandName = $product->brand;
+        } elseif (isset($product->brand) && is_numeric($product->brand)) {
+            // If brand is an ID, try to get from brandInfo
+            if ($product->brandInfo) {
+                $brandName = $product->brandInfo->name ?? 'No Brand';
+            } else {
+                $brandName = 'Brand ID: ' . $product->brand;
+            }
+        }
+        
+        // Get color
+        $color = $product->color ?? 'N/A';
+        
+        // Get size
+        $size = $product->size ?? 'N/A';
+        
         return [
             'id' => $product->id,
             'product_name' => $product->product_name,
-            'price' => $product->price,
-            'final_price' => $product->final_price ?? $product->price,
-            'discount_percent' => $product->discount_percent ?? 0,
-            'stock_quantity' => $product->stock_quantity ?? 0,
+            'price' => (float) $product->price,
+            'final_price' => (float) ($product->final_price ?? $product->price),
+            'discount_percent' => (float) ($product->discount_percent ?? 0),
+            'stock_quantity' => (int) ($product->stock_quantity ?? 0),
             'short_description' => $product->short_description ?? '',
             'long_description' => $product->long_description ?? '',
-            'category_id' => $product->category_id ?? null,
+            'category_id' => $product->category ?? null,
             'category_name' => $categoryName,
+            'brand' => $brandName,
+            'brandInfo' => $product->brandInfo ? [
+                'id' => $product->brandInfo->id,
+                'name' => $product->brandInfo->name,
+            ] : null,
+            'color' => $color,
+            'size' => $size,
             'main_image' => $mainImage,
             'images' => $images,
-            'average_rating' => $product->average_rating ?? 0,
-            'total_reviews' => $product->total_reviews ?? 0,
+            'variants' => $product->variants ? $product->variants->map(function($variant) {
+                return [
+                    'id' => $variant->id,
+                    'color' => $variant->color ?? null,
+                    'size' => $variant->size ?? null,
+                    'price' => (float) ($variant->price ?? 0),
+                    'stock_quantity' => (int) ($variant->stock_quantity ?? 0),
+                    'sku' => $variant->sku ?? null,
+                ];
+            }) : [],
+            'average_rating' => (float) ($product->average_rating ?? 0),
+            'total_reviews' => (int) ($product->total_reviews ?? 0),
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
         ];

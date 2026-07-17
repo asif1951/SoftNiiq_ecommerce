@@ -13,7 +13,7 @@ class NewArrivalController extends Controller
     public function index(Request $request)
     {
         // শুধুমাত্র নতুন প্রোডাক্ট (গত ৩০ দিনের)
-        $query = Product::with(['images'])
+        $query = Product::with(['images', 'brandInfo', 'categoryInfo', 'variants'])
             ->where('stock_quantity', '>', 0)
             ->where('created_at', '>=', now()->subDays(30))  // গত ৩০ দিনের
             ->orderBy('created_at', 'desc');
@@ -35,7 +35,7 @@ class NewArrivalController extends Controller
             
             if ($category) {
                 $categoryIds = $this->getAllSubcategoryIds($category);
-                $query->whereIn('category_id', $categoryIds);
+                $query->whereIn('category', $categoryIds);
             }
         }
         
@@ -45,11 +45,7 @@ class NewArrivalController extends Controller
             if (count($range) == 2) {
                 $min = (float) $range[0];
                 $max = (float) $range[1];
-                if ($this->hasColumn('products', 'final_price')) {
-                    $query->whereBetween('final_price', [$min, $max]);
-                } else {
-                    $query->whereBetween('price', [$min, $max]);
-                }
+                $query->whereBetween('final_price', [$min, $max]);
             }
         }
         
@@ -62,18 +58,10 @@ class NewArrivalController extends Controller
                 $query->orderBy('created_at', 'asc');
                 break;
             case 'price-low':
-                if ($this->hasColumn('products', 'final_price')) {
-                    $query->orderBy('final_price', 'asc');
-                } else {
-                    $query->orderBy('price', 'asc');
-                }
+                $query->orderBy('final_price', 'asc');
                 break;
             case 'price-high':
-                if ($this->hasColumn('products', 'final_price')) {
-                    $query->orderBy('final_price', 'desc');
-                } else {
-                    $query->orderBy('price', 'desc');
-                }
+                $query->orderBy('final_price', 'desc');
                 break;
             case 'name':
                 $query->orderBy('product_name', 'asc');
@@ -119,7 +107,7 @@ class NewArrivalController extends Controller
         // Get main image URL
         $mainImage = null;
         
-        if ($this->hasColumn('products', 'main_image') && $product->main_image) {
+        if ($product->main_image) {
             $mainImage = $this->getImageUrl($product->main_image);
         }
         
@@ -150,34 +138,81 @@ class NewArrivalController extends Controller
         
         // Get category name
         $categoryName = 'Uncategorized';
-        if (isset($product->category) && is_string($product->category)) {
-            $categoryName = $product->category;
-        } elseif (isset($product->category) && is_object($product->category) && method_exists($product->category, 'getAttribute')) {
-            $categoryName = $product->category->name ?? 'Uncategorized';
+        if (isset($product->categoryInfo) && $product->categoryInfo) {
+            $categoryName = $product->categoryInfo->name ?? 'Uncategorized';
         } elseif (isset($product->category_name) && is_string($product->category_name)) {
             $categoryName = $product->category_name;
-        } elseif (isset($product->category_id) && $product->category_id) {
-            $category = Category::find($product->category_id);
-            if ($category) {
-                $categoryName = $category->name;
+        } elseif (isset($product->category) && is_string($product->category)) {
+            $categoryName = $product->category;
+        }
+        
+        // Get brand name
+        $brandName = 'No Brand';
+        $brandInfo = null;
+        
+        if ($product->brandInfo) {
+            $brandInfo = [
+                'id' => $product->brandInfo->id,
+                'name' => $product->brandInfo->name,
+            ];
+            $brandName = $product->brandInfo->name;
+        } elseif (isset($product->brand) && is_string($product->brand) && !is_numeric($product->brand)) {
+            $brandName = $product->brand;
+        } elseif (isset($product->brand) && is_numeric($product->brand)) {
+            // Try to load brandInfo if not already loaded
+            if (!$product->relationLoaded('brandInfo')) {
+                $product->load('brandInfo');
+                if ($product->brandInfo) {
+                    $brandInfo = [
+                        'id' => $product->brandInfo->id,
+                        'name' => $product->brandInfo->name,
+                    ];
+                    $brandName = $product->brandInfo->name;
+                }
             }
+        }
+        
+        // Get color and size from product table
+        $color = $product->color ?? 'N/A';
+        $size = $product->size ?? 'N/A';
+        
+        // Get variants
+        $variants = [];
+        if ($product->variants && $product->variants->count() > 0) {
+            $variants = $product->variants->map(function($variant) {
+                return [
+                    'id' => $variant->id,
+                    'color' => $variant->color ?? null,
+                    'size' => $variant->size ?? null,
+                    'price' => (float) ($variant->price ?? 0),
+                    'stock_quantity' => (int) ($variant->stock_quantity ?? 0),
+                    'sku' => $variant->sku ?? null,
+                ];
+            })->toArray();
         }
         
         return [
             'id' => $product->id,
             'product_name' => $product->product_name,
-            'price' => $product->price,
-            'final_price' => $product->final_price ?? $product->price,
-            'discount_percent' => $product->discount_percent ?? 0,
-            'stock_quantity' => $product->stock_quantity ?? 0,
+            'price' => (float) $product->price,
+            'final_price' => (float) ($product->final_price ?? $product->price),
+            'discount_percent' => (float) ($product->discount_percent ?? 0),
+            'stock_quantity' => (int) ($product->stock_quantity ?? 0),
             'short_description' => $product->short_description ?? '',
             'long_description' => $product->long_description ?? '',
-            'category_id' => $product->category_id ?? null,
+            'category' => $product->category ?? null,
+            'category_id' => $product->category ?? null,
             'category_name' => $categoryName,
+            'brand' => $brandName,
+            'brand_id' => $product->brand ?? null,
+            'brandInfo' => $brandInfo,
+            'color' => $color,
+            'size' => $size,
             'main_image' => $mainImage,
             'images' => $images,
-            'average_rating' => $product->average_rating ?? 0,
-            'total_reviews' => $product->total_reviews ?? 0,
+            'variants' => $variants,
+            'average_rating' => (float) ($product->average_rating ?? 0),
+            'total_reviews' => (int) ($product->total_reviews ?? 0),
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
         ];
@@ -202,11 +237,6 @@ class NewArrivalController extends Controller
         }
         
         return '/storage/' . $imagePath;
-    }
-    
-    private function hasColumn($table, $column)
-    {
-        return \Illuminate\Support\Facades\Schema::hasColumn($table, $column);
     }
     
     private function getAllSubcategoryIds($category)

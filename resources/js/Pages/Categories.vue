@@ -612,12 +612,12 @@ onMounted(() => {
                 >
                     ✏️ Edit
                 </button>
-                <button
+                <!-- <button
                     @click="deleteCategory(category)"
                     class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-2 rounded-lg hover:from-red-600 hover:to-pink-600 transition-all text-sm font-semibold"
                 >
                     🗑️ Delete
-                </button>
+                </button> -->
             </div>
         </div>
     </div>
