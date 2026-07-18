@@ -832,14 +832,18 @@ const getBrandName = (product) => {
                         </div>
                         
                         <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Color</span>
-                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ selectedProduct.color || 'N/A' }}</span>
-                        </div>
+    <span class="text-sm text-gray-600 dark:text-gray-400">Color</span>
+    <span class="text-sm font-medium text-gray-900 dark:text-white">
+        {{ getVariantColor() }}
+    </span>
+</div>
                         
                         <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                            <span class="text-sm text-gray-600 dark:text-gray-400">Size</span>
-                            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ selectedProduct.size || 'N/A' }}</span>
-                        </div>
+    <span class="text-sm text-gray-600 dark:text-gray-400">Size</span>
+    <span class="text-sm font-medium text-gray-900 dark:text-white">
+        {{ getVariantSize() }}
+    </span>
+</div>
                         
                         <div class="flex items-center justify-between px-3 py-1.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                             <span class="text-sm text-gray-600 dark:text-gray-400">Availability</span>
