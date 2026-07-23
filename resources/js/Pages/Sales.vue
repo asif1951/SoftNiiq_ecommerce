@@ -48,13 +48,13 @@ const showToast = (message, type = 'success') => {
         clearTimeout(toastTimer);
         toastTimer = null;
     }
-    
+
     toast.value = {
         show: true,
         message: message,
         type: type
     };
-    
+
     toastTimer = setTimeout(() => {
         toast.value.show = false;
         toastTimer = null;
@@ -130,25 +130,25 @@ const formatDate = (date) => {
 // Get status badge color
 const getStatusBadge = (status) => {
     const statusMap = {
-        'pending': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        'processing': 'bg-blue-100 text-blue-800 border-blue-200',
-        'shipped': 'bg-purple-100 text-purple-800 border-purple-200',
-        'delivered': 'bg-green-100 text-green-800 border-green-200',
-        'cancelled': 'bg-red-100 text-red-800 border-red-200',
-        'refunded': 'bg-gray-100 text-gray-800 border-gray-200'
+        'pending': 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-700',
+        'processing': 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700',
+        'shipped': 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-700',
+        'delivered': 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700',
+        'cancelled': 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700',
+        'refunded': 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
     };
-    return statusMap[status?.toLowerCase()] || 'bg-gray-100 text-gray-800 border-gray-200';
+    return statusMap[status?.toLowerCase()] || 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
 };
 
 // Get payment status badge
 const getPaymentBadge = (status) => {
     const statusMap = {
-        'pending': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        'paid': 'bg-green-100 text-green-800 border-green-200',
-        'failed': 'bg-red-100 text-red-800 border-red-200',
-        'refunded': 'bg-gray-100 text-gray-800 border-gray-200'
+        'pending': 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-700',
+        'paid': 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700',
+        'failed': 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700',
+        'refunded': 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
     };
-    return statusMap[status?.toLowerCase()] || 'bg-gray-100 text-gray-800 border-gray-200';
+    return statusMap[status?.toLowerCase()] || 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
 };
 
 // Check if order is soft deleted
@@ -199,11 +199,11 @@ const trashedOrdersCount = computed(() => {
 const paymentStatusStats = computed(() => {
     const stats = {};
     const active = activeOrders.value;
-    
+
     paymentStatuses.forEach(status => {
         stats[status] = 0;
     });
-    
+
     active.forEach(order => {
         const status = order.payment_status || 'pending';
         if (stats[status] !== undefined) {
@@ -212,7 +212,7 @@ const paymentStatusStats = computed(() => {
             stats['pending'] = (stats['pending'] || 0) + 1;
         }
     });
-    
+
     return stats;
 });
 
@@ -220,11 +220,11 @@ const paymentStatusStats = computed(() => {
 const orderStatusStats = computed(() => {
     const stats = {};
     const active = activeOrders.value;
-    
+
     orderStatuses.forEach(status => {
         stats[status] = 0;
     });
-    
+
     active.forEach(order => {
         const status = order.order_status || 'pending';
         if (stats[status] !== undefined) {
@@ -233,7 +233,7 @@ const orderStatusStats = computed(() => {
             stats['pending'] = (stats['pending'] || 0) + 1;
         }
     });
-    
+
     return stats;
 });
 
@@ -248,7 +248,7 @@ const applyFilters = () => {
         clearTimeout(searchTimer);
         searchTimer = null;
     }
-    
+
     searchTimer = setTimeout(() => {
         router.get('/sales', {
             search: search.value,
@@ -310,12 +310,12 @@ const updateOrderStatus = (order, newStatus) => {
         bkash_transaction_id: order.bkash_transaction_id,
         shipping: order.shipping,
         total: order.total,
-        send_email: true, // Flag to send email notification
-        notification_type: 'order_status' // Type of notification
+        send_email: true,
+        notification_type: 'order_status'
     };
-    
+
     showToast('Updating order status...', 'warning');
-    
+
     router.put(`/sales/${order.id}`, formData, {
         onSuccess: () => {
             order.order_status = newStatus;
@@ -339,12 +339,12 @@ const updatePaymentStatus = (order, newStatus) => {
         bkash_transaction_id: order.bkash_transaction_id,
         shipping: order.shipping,
         total: order.total,
-        send_email: true, // Flag to send email notification
-        notification_type: 'payment_status' // Type of notification
+        send_email: true,
+        notification_type: 'payment_status'
     };
-    
+
     showToast('Updating payment status...', 'warning');
-    
+
     router.put(`/sales/${order.id}`, formData, {
         onSuccess: () => {
             order.payment_status = newStatus;
@@ -417,13 +417,13 @@ const closeModals = () => {
 const updateOrder = () => {
     isSubmitting.value = true;
     showToast('Updating order...', 'warning');
-    
+
     const formData = {
         ...editForm.value,
-        send_email: true, // Flag to send email notification
-        notification_type: 'order_update' // Type of notification
+        send_email: true,
+        notification_type: 'order_update'
     };
-    
+
     router.put(`/sales/${editForm.value.id}`, formData, {
         onSuccess: () => {
             closeModals();
@@ -444,7 +444,7 @@ const updateOrder = () => {
 const deleteOrder = () => {
     isSubmitting.value = true;
     showToast('Moving order to trash...', 'warning');
-    
+
     router.delete(`/sales/${selectedOrder.value.id}`, {
         onSuccess: () => {
             closeModals();
@@ -465,7 +465,7 @@ const deleteOrder = () => {
 const forceDeleteOrder = () => {
     isSubmitting.value = true;
     showToast('Permanently deleting order...', 'warning');
-    
+
     router.delete(`/sales/${selectedOrder.value.id}/force`, {
         onSuccess: () => {
             closeModals();
@@ -486,7 +486,7 @@ const forceDeleteOrder = () => {
 const restoreOrder = () => {
     isSubmitting.value = true;
     showToast('Restoring order...', 'warning');
-    
+
     router.patch(`/sales/${selectedOrder.value.id}/restore`, {}, {
         onSuccess: () => {
             closeModals();
@@ -505,136 +505,173 @@ const restoreOrder = () => {
 </script>
 
 <template>
+
     <Head title="Sales Dashboard" />
 
     <AuthenticatedLayout>
         <!-- Toast Notification -->
-        <div 
-            v-if="toast.show"
-            class="fixed top-20 right-4 z-50 transform transition-all duration-500 ease-in-out max-w-[90%] sm:max-w-md"
-            :class="toast.show ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'"
-        >
-            <div 
-                class="flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 rounded-lg shadow-lg border"
-                :class="{
-                    'bg-green-50 border-green-200': toast.type === 'success',
-                    'bg-red-50 border-red-200': toast.type === 'error',
-                    'bg-yellow-50 border-yellow-200': toast.type === 'warning'
-                }"
-            >
-                <div 
-                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0"
-                    :class="{
-                        'bg-green-100': toast.type === 'success',
-                        'bg-red-100': toast.type === 'error',
-                        'bg-yellow-100': toast.type === 'warning'
-                    }"
-                >
-                    <span 
-                        class="text-base sm:text-xl"
-                        :class="{
-                            'text-green-600': toast.type === 'success',
-                            'text-red-600': toast.type === 'error',
-                            'text-yellow-600': toast.type === 'warning'
-                        }"
-                    >
+        <div v-if="toast.show"
+            class="fixed top-20 right-2 sm:right-4 z-50 transform transition-all duration-500 ease-in-out w-[calc(100%-1rem)] sm:w-auto sm:max-w-md"
+            :class="toast.show ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'">
+            <div class="flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 rounded-lg shadow-lg border" :class="{
+                'bg-green-50 border-green-200 dark:bg-green-900/30 dark:border-green-700': toast.type === 'success',
+                'bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-700': toast.type === 'error',
+                'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/30 dark:border-yellow-700': toast.type === 'warning'
+            }">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0" :class="{
+                    'bg-green-100 dark:bg-green-800/50': toast.type === 'success',
+                    'bg-red-100 dark:bg-red-800/50': toast.type === 'error',
+                    'bg-yellow-100 dark:bg-yellow-800/50': toast.type === 'warning'
+                }">
+                    <span class="text-base sm:text-xl" :class="{
+                        'text-green-600 dark:text-green-400': toast.type === 'success',
+                        'text-red-600 dark:text-red-400': toast.type === 'error',
+                        'text-yellow-600 dark:text-yellow-400': toast.type === 'warning'
+                    }">
                         {{ toast.type === 'success' ? '✓' : toast.type === 'error' ? '✕' : '⏳' }}
                     </span>
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-xs sm:text-sm font-medium break-words" :class="{
-                        'text-green-800': toast.type === 'success',
-                        'text-red-800': toast.type === 'error',
-                        'text-yellow-800': toast.type === 'warning'
+                        'text-green-800 dark:text-green-200': toast.type === 'success',
+                        'text-red-800 dark:text-red-200': toast.type === 'error',
+                        'text-yellow-800 dark:text-yellow-200': toast.type === 'warning'
                     }">
                         {{ toast.message }}
                     </p>
                 </div>
-                <button @click="hideToast" class="text-gray-400 hover:text-gray-600 flex-shrink-0">
+                <button @click="hideToast"
+                    class="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 flex-shrink-0">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
                     </svg>
                 </button>
             </div>
         </div>
 
         <template #header>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-                <div>
-                    <h2 class="font-semibold text-lg sm:text-xl lg:text-2xl text-gray-800 leading-tight">
-                        Sales Dashboard
-                    </h2>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Manage and track all your orders</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs sm:text-sm text-gray-600">Total Orders:</span>
-                    <span class="px-2.5 py-1 sm:px-3 sm:py-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-full text-xs sm:text-sm font-semibold shadow-md">
-                        {{ totalOrders }}
-                    </span>
+            <div
+                class="bg-gradient-to-r from-gray-900 via-purple-900 to-gray-900 dark:from-gray-950 dark:via-purple-950 dark:to-gray-950 -mt-6 -mx-4 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 shadow-xl overflow-x-hidden">
+                <div class="max-w-7xl mx-auto min-w-0">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="min-w-0">
+                            <h2
+                                class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
+                                Sales Dashboard
+                            </h2>
+                            <p class="text-purple-200 dark:text-purple-300 mt-1 text-xs sm:text-sm">Manage and track all
+                                your orders</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs sm:text-sm text-purple-200 dark:text-purple-300">Total Orders:</span>
+                            <span
+                                class="px-2.5 py-1 sm:px-3 sm:py-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-full text-xs sm:text-sm font-semibold shadow-md">
+                                {{ totalOrders }}
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </template>
 
-        <div class="py-4 sm:py-6 lg:py-8">
-            <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
-                
+        <div class="py-4 sm:py-6 lg:py-8 bg-gray-50 dark:bg-gray-900 min-h-screen overflow-x-hidden w-full">
+            <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 min-w-0">
+
                 <!-- ===== STATISTICS CARDS - Fully Responsive ===== -->
                 <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
                     <!-- Total Orders -->
-                    <div class="bg-white rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-blue-500">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500">Total Orders</p>
-                                <p class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 mt-0.5 sm:mt-1">{{ totalOrders }}</p>
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-blue-500">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p
+                                    class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Total
+                                    Orders</p>
+                                <p
+                                    class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-white mt-0.5 sm:mt-1 truncate">
+                                    {{ totalOrders }}</p>
                             </div>
-                            <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                            <div
+                                class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                                 </svg>
                             </div>
                         </div>
                     </div>
 
                     <!-- Active Orders -->
-                    <div class="bg-white rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-green-500">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500">Active Orders</p>
-                                <p class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 mt-0.5 sm:mt-1">{{ activeOrders.length }}</p>
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-green-500">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p
+                                    class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Active
+                                    Orders</p>
+                                <p
+                                    class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-white mt-0.5 sm:mt-1 truncate">
+                                    {{ activeOrders.length }}</p>
                             </div>
-                            <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <div
+                                class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                             </div>
                         </div>
                     </div>
 
                     <!-- Deleted Orders -->
-                    <div class="bg-white rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-red-500">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500">Deleted Orders</p>
-                                <p class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 mt-0.5 sm:mt-1">{{ trashedOrdersCount }}</p>
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-red-500">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p
+                                    class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Deleted Orders</p>
+                                <p
+                                    class="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-white mt-0.5 sm:mt-1 truncate">
+                                    {{ trashedOrdersCount }}</p>
                             </div>
-                            <div class="bg-gradient-to-r from-red-500 to-pink-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            <div
+                                class="bg-gradient-to-r from-red-500 to-pink-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                    </path>
                                 </svg>
                             </div>
                         </div>
                     </div>
 
                     <!-- Total Revenue -->
-                    <div class="bg-white rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-purple-500">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500">Total Revenue</p>
-                                <p class="text-sm sm:text-xl md:text-2xl font-bold text-gray-800 mt-0.5 sm:mt-1">{{ formatCurrency(totalRevenue) }}</p>
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-3 sm:p-4 md:p-6 transform hover:scale-105 transition-transform duration-300 border-l-4 border-purple-500">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p
+                                    class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Total
+                                    Revenue</p>
+                                <p
+                                    class="text-sm sm:text-xl md:text-2xl font-bold text-gray-800 dark:text-white mt-0.5 sm:mt-1 truncate">
+                                    {{ formatCurrency(totalRevenue) }}</p>
                             </div>
-                            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <div
+                                class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-1.5 sm:p-2 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
                                 </svg>
                             </div>
                         </div>
@@ -642,40 +679,61 @@ const restoreOrder = () => {
                 </div>
 
                 <!-- ===== PAYMENT STATUS STATISTICS - Responsive ===== -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-4 sm:mb-6">
+                <div
+                    class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg dark:shadow-gray-800/30 mb-4 sm:mb-6">
                     <div class="p-2 sm:p-4 lg:p-6">
-                        <h3 class="text-xs sm:text-sm font-semibold text-gray-700 mb-2 sm:mb-3 flex items-center gap-2">
-                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        <h3
+                            class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 sm:mb-3 flex items-center gap-2 flex-wrap">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                </path>
                             </svg>
-                            <span class="hidden xs:inline">Payment Status Overview</span>
-                            <span class="inline xs:hidden">Payment</span>
-                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 ml-1">({{ activeOrders.length }})</span>
+                            Payment Status Overview
+                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">({{
+                                activeOrders.length }})</span>
                         </h3>
-                        
+
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-yellow-800">Pending</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-yellow-600">{{ paymentStatusStats.pending || 0 }}</span>
+                            <div
+                                class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-yellow-800 dark:text-yellow-300 truncate">Pending</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{
+                                        paymentStatusStats.pending || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-green-50 border border-green-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-green-800">Paid</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-green-600">{{ paymentStatusStats.paid || 0 }}</span>
+                            <div
+                                class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-green-800 dark:text-green-300 truncate">Paid</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{
+                                        paymentStatusStats.paid || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-red-800">Failed</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-red-600">{{ paymentStatusStats.failed || 0 }}</span>
+                            <div
+                                class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-red-800 dark:text-red-300 truncate">Failed</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{
+                                        paymentStatusStats.failed || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-gray-700">Refunded</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-gray-600">{{ paymentStatusStats.refunded || 0 }}</span>
+                            <div
+                                class="bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-gray-700 dark:text-gray-300 truncate">Refunded</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{
+                                        paymentStatusStats.refunded || 0 }}</span>
                                 </div>
                             </div>
                         </div>
@@ -683,52 +741,81 @@ const restoreOrder = () => {
                 </div>
 
                 <!-- ===== ORDER STATUS STATISTICS - Responsive ===== -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-4 sm:mb-6">
+                <div
+                    class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg dark:shadow-gray-800/30 mb-4 sm:mb-6">
                     <div class="p-2 sm:p-4 lg:p-6">
-                        <h3 class="text-xs sm:text-sm font-semibold text-gray-700 mb-2 sm:mb-3 flex items-center gap-2">
-                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        <h3
+                            class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 sm:mb-3 flex items-center gap-2 flex-wrap">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400 shrink-0"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                                </path>
                             </svg>
-                            <span class="hidden xs:inline">Order Status Overview</span>
-                            <span class="inline xs:hidden">Order Status</span>
-                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 ml-1">({{ activeOrders.length }})</span>
+                            Order Status Overview
+                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">({{
+                                activeOrders.length }})</span>
                         </h3>
-                        
+
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-yellow-800">Pending</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-yellow-600">{{ orderStatusStats.pending || 0 }}</span>
+                            <div
+                                class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-yellow-800 dark:text-yellow-300 truncate">Pending</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{
+                                        orderStatusStats.pending || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-blue-800">Processing</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-blue-600">{{ orderStatusStats.processing || 0 }}</span>
+                            <div
+                                class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-blue-800 dark:text-blue-300 truncate">Processing</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-blue-600 dark:text-blue-400 shrink-0">{{
+                                        orderStatusStats.processing || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-purple-50 border border-purple-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-purple-800">Shipped</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-purple-600">{{ orderStatusStats.shipped || 0 }}</span>
+                            <div
+                                class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-purple-800 dark:text-purple-300 truncate">Shipped</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-purple-600 dark:text-purple-400 shrink-0">{{
+                                        orderStatusStats.shipped || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-green-50 border border-green-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-green-800">Delivered</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-green-600">{{ orderStatusStats.delivered || 0 }}</span>
+                            <div
+                                class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-green-800 dark:text-green-300 truncate">Delivered</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{
+                                        orderStatusStats.delivered || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-red-800">Cancelled</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-red-600">{{ orderStatusStats.cancelled || 0 }}</span>
+                            <div
+                                class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-red-800 dark:text-red-300 truncate">Cancelled</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{
+                                        orderStatusStats.cancelled || 0 }}</span>
                                 </div>
                             </div>
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-2 sm:p-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] sm:text-xs font-medium text-gray-700">Refunded</span>
-                                    <span class="text-base sm:text-lg md:text-xl font-bold text-gray-600">{{ orderStatusStats.refunded || 0 }}</span>
+                            <div
+                                class="bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg p-2 sm:p-3">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span
+                                        class="text-[10px] sm:text-xs font-medium text-gray-700 dark:text-gray-300 truncate">Refunded</span>
+                                    <span
+                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{
+                                        orderStatusStats.refunded || 0 }}</span>
                                 </div>
                             </div>
                         </div>
@@ -736,32 +823,32 @@ const restoreOrder = () => {
                 </div>
 
                 <!-- Filters - Fully Responsive -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-4 sm:mb-6">
+                <div
+                    class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg dark:shadow-gray-800/30 mb-4 sm:mb-6">
                     <div class="p-2 sm:p-4 lg:p-6">
-                        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                             <!-- Search -->
-                            <div class="col-span-2 sm:col-span-2 lg:col-span-1">
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Search</label>
+                            <div class="col-span-1 sm:col-span-2 lg:col-span-1">
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Search</label>
                                 <div class="relative">
-                                    <input 
-                                        v-model="search"
-                                        type="text" 
-                                        placeholder="Search orders..."
-                                        class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm pl-7 sm:pl-8"
-                                    />
-                                    <svg class="absolute left-2 sm:left-2.5 top-1/2 transform -translate-y-1/2 w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    <input v-model="search" type="text" placeholder="Search orders..."
+                                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm pl-7 sm:pl-8" />
+                                    <svg class="absolute left-2 sm:left-2.5 top-1/2 transform -translate-y-1/2 w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400 dark:text-gray-500"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                                     </svg>
                                 </div>
                             </div>
 
                             <!-- Order Status Filter -->
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Order Status</label>
-                                <select 
-                                    v-model="statusFilter"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                >
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Order
+                                    Status</label>
+                                <select v-model="statusFilter"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm">
                                     <option value="all">All Status</option>
                                     <option v-for="status in orderStatuses" :key="status" :value="status">
                                         {{ status.charAt(0).toUpperCase() + status.slice(1) }}
@@ -771,11 +858,11 @@ const restoreOrder = () => {
 
                             <!-- Payment Status Filter -->
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Payment Status</label>
-                                <select 
-                                    v-model="paymentFilter"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                >
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Payment
+                                    Status</label>
+                                <select v-model="paymentFilter"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm">
                                     <option value="all">All Payment</option>
                                     <option v-for="status in paymentStatuses" :key="status" :value="status">
                                         {{ status.charAt(0).toUpperCase() + status.slice(1) }}
@@ -785,11 +872,10 @@ const restoreOrder = () => {
 
                             <!-- Trashed Filter -->
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Show</label>
-                                <select 
-                                    v-model="trashedFilter"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                >
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Show</label>
+                                <select v-model="trashedFilter"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm">
                                     <option v-for="option in trashOptions" :key="option.value" :value="option.value">
                                         {{ option.label }}
                                     </option>
@@ -800,112 +886,107 @@ const restoreOrder = () => {
                 </div>
 
                 <!-- Orders Table - Fully Responsive -->
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div
+                    class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg dark:shadow-gray-800/30 min-w-0 w-full">
                     <!-- Mobile Card View -->
                     <div class="block sm:hidden">
-                        <div v-if="orders.length === 0" class="px-4 py-12 text-center text-gray-500">
+                        <div v-if="orders.length === 0" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
                             <div class="text-4xl mb-2">📭</div>
                             <p class="text-sm font-medium">No orders found</p>
                             <p class="text-xs">Try adjusting your filters</p>
                         </div>
-                        <div v-for="order in orders" :key="order.id" 
-                             class="border-b border-gray-200 p-3 hover:bg-gray-50 transition"
-                             :class="{ 'opacity-60 bg-gray-50': isTrashed(order) }"
-                        >
-                            <div class="flex items-start justify-between mb-2">
-                                <div>
-                                    <span class="text-sm font-bold text-blue-600">{{ order.order_number }}</span>
-                                    <span class="ml-2 text-xs text-gray-500">{{ formatDate(order.created_at) }}</span>
+                        <div v-for="order in orders" :key="order.id"
+                            class="border-b border-gray-200 dark:border-gray-700 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"
+                            :class="{ 'opacity-60 bg-gray-50 dark:bg-gray-700/30': isTrashed(order) }">
+                            <div class="flex items-start justify-between mb-2 gap-2">
+                                <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span class="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">{{
+                                        order.order_number }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{
+                                        formatDate(order.created_at) }}</span>
                                 </div>
-                                <span v-if="isTrashed(order)" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                                <span v-if="isTrashed(order)"
+                                    class="shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
                                     Deleted
                                 </span>
                             </div>
-                            
-                            <div class="mb-2">
-                                <div class="text-sm font-medium text-gray-900">{{ order.full_name }}</div>
-                                <div class="text-xs text-gray-500">{{ order.email }}</div>
-                                <div class="text-xs text-gray-500">{{ order.phone }}</div>
-                            </div>
-                            
-                            <div class="flex items-center justify-between mb-2">
-                                <div>
-                                    <div class="text-sm font-bold text-gray-900">{{ formatCurrency(order.total) }}</div>
-                                    <div class="text-xs text-gray-500">{{ order.total_items || 0 }} items</div>
+
+                            <div class="mb-2 min-w-0">
+                                <div class="text-sm font-medium text-gray-900 dark:text-white truncate">{{
+                                    order.full_name }}
                                 </div>
-                                <div class="text-right">
-                                    <div class="text-xs text-gray-500">Sub: {{ formatCurrency(order.subtotal) }}</div>
-                                    <div class="text-xs text-gray-500">Ship: {{ formatCurrency(order.shipping) }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ order.email }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ order.phone }}</div>
+                            </div>
+
+                            <div class="flex items-center justify-between mb-2 gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{
+                                        formatCurrency(order.total) }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ order.total_items || 0 }}
+                                        items
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Sub: {{
+                                        formatCurrency(order.subtotal)
+                                        }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Ship: {{
+                                        formatCurrency(order.shipping) }}</div>
                                 </div>
                             </div>
-                            
+
                             <div class="flex flex-wrap items-center gap-2 mb-3">
-                                <div class="flex items-center gap-1">
-                                    <span class="text-xs text-gray-500">Payment:</span>
-                                    <select 
-                                        @change="updatePaymentStatus(order, $event.target.value)"
-                                        class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Payment:</span>
+                                    <select @change="updatePaymentStatus(order, $event.target.value)"
+                                        class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-full"
                                         :class="[getPaymentBadge(order.payment_status), 'focus:outline-none']"
-                                        :disabled="isTrashed(order)"
-                                    >
-                                        <option v-for="status in paymentStatuses" :key="status" :value="status" 
+                                        :disabled="isTrashed(order)">
+                                        <option v-for="status in paymentStatuses" :key="status" :value="status"
                                             :selected="order.payment_status === status"
-                                            class="bg-white text-gray-900"
-                                        >
+                                            class="bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                                             {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                         </option>
                                     </select>
                                 </div>
-                                <div class="flex items-center gap-1">
-                                    <span class="text-xs text-gray-500">Order:</span>
-                                    <select 
-                                        @change="updateOrderStatus(order, $event.target.value)"
-                                        class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Order:</span>
+                                    <select @change="updateOrderStatus(order, $event.target.value)"
+                                        class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-full"
                                         :class="[getStatusBadge(order.order_status), 'focus:outline-none']"
-                                        :disabled="isTrashed(order)"
-                                    >
+                                        :disabled="isTrashed(order)">
                                         <option v-for="status in orderStatuses" :key="status" :value="status"
                                             :selected="order.order_status === status"
-                                            class="bg-white text-gray-900"
-                                        >
+                                            class="bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                                             {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                         </option>
                                     </select>
                                 </div>
                             </div>
-                            
+
                             <div class="flex flex-wrap items-center gap-1">
-                                <button 
-                                    @click="openViewModal(order)"
-                                    class="px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded transition"
-                                >
+                                <button @click="openViewModal(order)"
+                                    class="px-2 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition">
                                     View
                                 </button>
                                 <template v-if="!isTrashed(order)">
-                                    <button 
-                                        @click="openEditModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50 rounded transition"
-                                    >
+                                    <button @click="openEditModal(order)"
+                                        class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">
                                         Edit
                                     </button>
-                                    <button 
-                                        @click="openDeleteModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded transition"
-                                    >
+                                    <button @click="openDeleteModal(order)"
+                                        class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">
                                         Delete
                                     </button>
                                 </template>
                                 <template v-else>
-                                    <button 
-                                        @click="openRestoreModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-green-600 hover:bg-green-50 rounded transition"
-                                    >
+                                    <button @click="openRestoreModal(order)"
+                                        class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">
                                         Restore
                                     </button>
-                                    <button 
-                                        @click="openForceDeleteModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded transition"
-                                    >
+                                    <button @click="openForceDeleteModal(order)"
+                                        class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">
                                         P. Delete
                                     </button>
                                 </template>
@@ -914,156 +995,164 @@ const restoreOrder = () => {
                     </div>
 
                     <!-- Desktop Table View -->
-                    <div class="hidden sm:block overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
+                    <div class="hidden sm:block overflow-x-auto min-w-0 max-w-full">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Order #
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden md:table-cell">
                                         Customer
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Total
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden lg:table-cell">
                                         Items
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden xl:table-cell">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden xl:table-cell">
                                         Payment
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Order Status
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden 2xl:table-cell">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden 2xl:table-cell">
                                         Transaction
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider hidden xl:table-cell">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden xl:table-cell">
                                         Date
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Status
                                     </th>
-                                    <th scope="col" class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Actions
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
+                            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                                 <tr v-if="orders.length === 0">
-                                    <td colspan="10" class="px-6 py-12 text-center text-gray-500">
+                                    <td colspan="10" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                         <div class="text-4xl mb-2">📭</div>
                                         <p class="text-base font-medium">No orders found</p>
                                         <p class="text-sm">Try adjusting your filters</p>
                                     </td>
                                 </tr>
-                                <tr v-for="order in orders" :key="order.id" 
-                                    class="hover:bg-gray-50 transition"
-                                    :class="{ 'opacity-60 bg-gray-50': isTrashed(order) }"
-                                >
+                                <tr v-for="order in orders" :key="order.id"
+                                    class="hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                                    :class="{ 'opacity-60 bg-gray-50 dark:bg-gray-700/30': isTrashed(order) }">
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap">
-                                        <div class="text-xs sm:text-sm font-medium text-blue-600">
+                                        <div
+                                            class="text-xs sm:text-sm font-medium text-blue-600 dark:text-blue-400 truncate max-w-[90px] lg:max-w-none">
                                             {{ order.order_number }}
                                         </div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 hidden md:table-cell">
-                                        <div class="text-xs sm:text-sm text-gray-900 font-medium">{{ order.full_name }}</div>
-                                        <div class="text-xs text-gray-500">{{ order.email }}</div>
-                                        <div class="text-xs text-gray-500 hidden lg:block">{{ order.phone }}</div>
+                                        <div
+                                            class="text-xs sm:text-sm text-gray-900 dark:text-white font-medium truncate max-w-[140px] lg:max-w-[200px]">
+                                            {{ order.full_name }}</div>
+                                        <div
+                                            class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[140px] lg:max-w-[200px]">
+                                            {{ order.email }}</div>
+                                        <div
+                                            class="text-xs text-gray-500 dark:text-gray-400 hidden lg:block truncate max-w-[200px]">
+                                            {{ order.phone }}</div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap">
-                                        <div class="text-xs sm:text-sm font-bold text-gray-900">{{ formatCurrency(order.total) }}</div>
-                                        <div class="text-[10px] text-gray-500 hidden sm:block">Sub: {{ formatCurrency(order.subtotal) }}</div>
-                                        <div class="text-[10px] text-gray-500 hidden sm:block">Ship: {{ formatCurrency(order.shipping) }}</div>
+                                        <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">{{
+                                            formatCurrency(order.total) }}</div>
+                                        <div class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:block">Sub:
+                                            {{
+                                            formatCurrency(order.subtotal) }}</div>
+                                        <div class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:block">Ship:
+                                            {{
+                                            formatCurrency(order.shipping) }}</div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden lg:table-cell">
-                                        <div class="text-xs sm:text-sm text-gray-900">{{ order.total_items || 0 }} items</div>
+                                        <div class="text-xs sm:text-sm text-gray-900 dark:text-white">{{
+                                            order.total_items || 0
+                                            }} items</div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden xl:table-cell">
-                                        <select 
-                                            @change="updatePaymentStatus(order, $event.target.value)"
+                                        <select @change="updatePaymentStatus(order, $event.target.value)"
                                             class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-[70px] sm:max-w-[80px]"
                                             :class="[getPaymentBadge(order.payment_status), 'focus:outline-none']"
-                                            :disabled="isTrashed(order)"
-                                        >
-                                            <option v-for="status in paymentStatuses" :key="status" :value="status" 
+                                            :disabled="isTrashed(order)">
+                                            <option v-for="status in paymentStatuses" :key="status" :value="status"
                                                 :selected="order.payment_status === status"
-                                                class="bg-white text-gray-900"
-                                            >
+                                                class="bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                                                 {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                             </option>
                                         </select>
-                                        <div class="text-[10px] text-gray-500 mt-0.5">{{ order.payment_method || 'N/A' }}</div>
+                                        <div
+                                            class="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 truncate max-w-[80px]">
+                                            {{ order.payment_method || 'N/A' }}</div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap">
-                                        <select 
-                                            @change="updateOrderStatus(order, $event.target.value)"
+                                        <select @change="updateOrderStatus(order, $event.target.value)"
                                             class="px-1.5 py-0.5 text-[10px] leading-5 font-semibold rounded-full border-0 focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-[70px] sm:max-w-[90px]"
                                             :class="[getStatusBadge(order.order_status), 'focus:outline-none']"
-                                            :disabled="isTrashed(order)"
-                                        >
+                                            :disabled="isTrashed(order)">
                                             <option v-for="status in orderStatuses" :key="status" :value="status"
                                                 :selected="order.order_status === status"
-                                                class="bg-white text-gray-900"
-                                            >
+                                                class="bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                                                 {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                             </option>
                                         </select>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden 2xl:table-cell">
-                                        <div class="text-[10px] text-gray-900 font-mono truncate max-w-[80px] lg:max-w-[100px]">
+                                        <div
+                                            class="text-[10px] text-gray-900 dark:text-gray-300 font-mono truncate max-w-[80px] lg:max-w-[100px]">
                                             {{ order.bkash_transaction_id || 'N/A' }}
                                         </div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden xl:table-cell">
-                                        <div class="text-[10px] text-gray-900">{{ formatDate(order.created_at) }}</div>
-                                        <div v-if="isTrashed(order)" class="text-[10px] text-red-500">
+                                        <div class="text-[10px] text-gray-900 dark:text-gray-300">{{
+                                            formatDate(order.created_at) }}</div>
+                                        <div v-if="isTrashed(order)" class="text-[10px] text-red-500 dark:text-red-400">
                                             Del: {{ formatDate(order.deleted_at) }}
                                         </div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap">
-                                        <span v-if="isTrashed(order)" 
-                                              class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-red-100 text-red-800">
+                                        <span v-if="isTrashed(order)"
+                                            class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
                                             Deleted
                                         </span>
-                                        <span v-else 
-                                              class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-green-100 text-green-800">
+                                        <span v-else
+                                            class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
                                             Active
                                         </span>
                                     </td>
-                                    <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap text-[10px] sm:text-xs font-medium">
+                                    <td
+                                        class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap text-[10px] sm:text-xs font-medium">
                                         <template v-if="!isTrashed(order)">
-                                            <button 
-                                                @click="openViewModal(order)"
-                                                class="text-blue-600 hover:text-blue-900 mr-1 sm:mr-2"
-                                            >
+                                            <button @click="openViewModal(order)"
+                                                class="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 mr-1 sm:mr-2">
                                                 View
                                             </button>
-                                            <button 
-                                                @click="openEditModal(order)"
-                                                class="text-green-600 hover:text-green-900 mr-1 sm:mr-2"
-                                            >
+                                            <button @click="openEditModal(order)"
+                                                class="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 mr-1 sm:mr-2">
                                                 Edit
                                             </button>
-                                            <!-- <button 
-                                                @click="openDeleteModal(order)"
-                                                class="text-red-600 hover:text-red-900"
-                                            >
-                                                Delete
-                                            </button> -->
                                         </template>
                                         <template v-else>
-                                            <button 
-                                                @click="openRestoreModal(order)"
-                                                class="text-green-600 hover:text-green-900 mr-1 sm:mr-2"
-                                            >
+                                            <button @click="openRestoreModal(order)"
+                                                class="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 mr-1 sm:mr-2">
                                                 Restore
                                             </button>
-                                            <button 
-                                                @click="openForceDeleteModal(order)"
-                                                class="text-red-600 hover:text-red-900"
-                                            >
+                                            <button @click="openForceDeleteModal(order)"
+                                                class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300">
                                                 P. Delete
                                             </button>
                                         </template>
@@ -1074,41 +1163,36 @@ const restoreOrder = () => {
                     </div>
 
                     <!-- Pagination - Responsive -->
-                    <div class="bg-white px-3 py-2.5 sm:px-4 sm:py-3 border-t border-gray-200" v-if="totalPages > 1">
+                    <div class="bg-white dark:bg-gray-800 px-3 py-2.5 sm:px-4 sm:py-3 border-t border-gray-200 dark:border-gray-700"
+                        v-if="totalPages > 1">
                         <div class="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
-                            <div class="text-[10px] sm:text-xs text-gray-700 text-center sm:text-left">
-                                Showing 
+                            <div
+                                class="text-[10px] sm:text-xs text-gray-700 dark:text-gray-300 text-center sm:text-left">
+                                Showing
                                 <span class="font-medium">{{ ((currentPage - 1) * itemsPerPage) + 1 }}</span>
-                                to 
-                                <span class="font-medium">{{ Math.min(currentPage * itemsPerPage, props.pagination.total) }}</span>
-                                of 
+                                to
+                                <span class="font-medium">{{ Math.min(currentPage * itemsPerPage,
+                                    props.pagination.total)
+                                    }}</span>
+                                of
                                 <span class="font-medium">{{ props.pagination.total }}</span>
                                 results
                             </div>
-                            <div class="flex flex-wrap justify-center gap-1">
-                                <button 
-                                    @click="goToPage(currentPage - 1)"
-                                    :disabled="currentPage === 1"
-                                    class="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
+                            <div class="flex flex-wrap justify-center gap-1 max-w-full">
+                                <button @click="goToPage(currentPage - 1)" :disabled="currentPage === 1"
+                                    class="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed">
                                     Prev
                                 </button>
-                                <button 
-                                    v-for="page in totalPages" 
-                                    :key="page"
-                                    @click="goToPage(page)"
+                                <button v-for="page in totalPages" :key="page" @click="goToPage(page)"
                                     class="px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs rounded-md border"
-                                    :class="page === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
-                                    v-show="page === 1 || page === totalPages || Math.abs(page - currentPage) <= 2"
-                                >
+                                    :class="page === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
+                                    v-show="page === 1 || page === totalPages || Math.abs(page - currentPage) <= 2">
                                     {{ page }}
                                 </button>
-                                <span v-if="currentPage > 3 && totalPages > 5" class="px-2 py-1 text-[10px] sm:text-xs text-gray-500">...</span>
-                                <button 
-                                    @click="goToPage(currentPage + 1)"
-                                    :disabled="currentPage === totalPages"
-                                    class="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
+                                <span v-if="currentPage > 3 && totalPages > 5"
+                                    class="px-2 py-1 text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">...</span>
+                                <button @click="goToPage(currentPage + 1)" :disabled="currentPage === totalPages"
+                                    class="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed">
                                     Next
                                 </button>
                             </div>
@@ -1118,95 +1202,129 @@ const restoreOrder = () => {
             </div>
         </div>
 
-        <!-- View Modal - Responsive -->
+        <!-- View Modal -->
         <div v-if="showViewModal" class="fixed inset-0 z-50 overflow-y-auto" @click.self="closeModals">
-            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4">
+            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4 py-4 sm:py-0">
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-                
-                <div class="relative bg-white rounded-lg max-w-2xl w-full shadow-xl transform transition-all max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-2 sm:mx-0">
-                    <div class="sticky top-0 bg-white z-10 flex items-start justify-between p-3 sm:p-4 border-b border-gray-200">
-                        <h3 class="text-sm sm:text-base md:text-lg font-semibold text-gray-900">
+
+                <div
+                    class="relative bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full shadow-xl dark:shadow-gray-900/50 transform transition-all max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-2 sm:mx-0">
+                    <div
+                        class="sticky top-0 bg-white dark:bg-gray-800 z-10 flex items-start justify-between p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 gap-2">
+                        <h3
+                            class="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white truncate min-w-0">
                             Order Details #{{ selectedOrder?.order_number }}
                         </h3>
-                        <button @click="closeModals" class="text-gray-400 hover:text-gray-500">
+                        <button @click="closeModals"
+                            class="text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-300 shrink-0">
                             <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12">
+                                </path>
                             </svg>
                         </button>
                     </div>
 
                     <div class="p-3 sm:p-4 md:p-6 space-y-3 sm:space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                            <div>
-                                <label class="text-[10px] sm:text-xs font-medium text-gray-500">Customer</label>
-                                <p class="text-sm font-medium text-gray-900">{{ selectedOrder?.full_name }}</p>
-                                <p class="text-xs text-gray-600">{{ selectedOrder?.email }}</p>
-                                <p class="text-xs text-gray-600">{{ selectedOrder?.phone }}</p>
+                            <div class="min-w-0">
+                                <label
+                                    class="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400">Customer</label>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white break-words">{{
+                                    selectedOrder?.full_name }}</p>
+                                <p class="text-xs text-gray-600 dark:text-gray-400 break-words">{{ selectedOrder?.email
+                                    }}</p>
+                                <p class="text-xs text-gray-600 dark:text-gray-400">{{ selectedOrder?.phone }}</p>
                             </div>
-                            <div>
-                                <label class="text-[10px] sm:text-xs font-medium text-gray-500">Order Date</label>
-                                <p class="text-sm text-gray-900">{{ formatDate(selectedOrder?.created_at) }}</p>
-                                <label class="text-[10px] sm:text-xs font-medium text-gray-500 mt-1 block">Order Status</label>
-                                <span class="inline-block px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full" :class="getStatusBadge(selectedOrder?.order_status)">
-                                    {{ selectedOrder?.order_status?.charAt(0).toUpperCase() + selectedOrder?.order_status?.slice(1) }}
+                            <div class="min-w-0">
+                                <label class="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400">Order
+                                    Date</label>
+                                <p class="text-sm text-gray-900 dark:text-white">{{
+                                    formatDate(selectedOrder?.created_at) }}</p>
+                                <label
+                                    class="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mt-1 block">Order
+                                    Status</label>
+                                <span class="inline-block px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full"
+                                    :class="getStatusBadge(selectedOrder?.order_status)">
+                                    {{ selectedOrder?.order_status?.charAt(0).toUpperCase() +
+                                    selectedOrder?.order_status?.slice(1) }}
                                 </span>
                             </div>
                         </div>
 
-                        <div class="border-t border-gray-200 pt-3 sm:pt-4">
-                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 mb-2">Order Summary</h4>
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-3 sm:pt-4">
+                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Order
+                                Summary
+                            </h4>
                             <div class="space-y-1.5 text-sm">
-                                <div class="flex justify-between text-xs sm:text-sm">
-                                    <span class="text-gray-600">Subtotal</span>
-                                    <span class="font-medium">{{ formatCurrency(selectedOrder?.subtotal) }}</span>
+                                <div class="flex justify-between text-xs sm:text-sm gap-2">
+                                    <span class="text-gray-600 dark:text-gray-400">Subtotal</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{
+                                        formatCurrency(selectedOrder?.subtotal) }}</span>
                                 </div>
-                                <div class="flex justify-between text-xs sm:text-sm">
-                                    <span class="text-gray-600">Shipping</span>
-                                    <span class="font-medium">{{ formatCurrency(selectedOrder?.shipping) }}</span>
+                                <div class="flex justify-between text-xs sm:text-sm gap-2">
+                                    <span class="text-gray-600 dark:text-gray-400">Shipping</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{
+                                        formatCurrency(selectedOrder?.shipping) }}</span>
                                 </div>
-                                <div class="flex justify-between border-t border-gray-200 pt-1.5 text-xs sm:text-sm">
-                                    <span class="font-semibold text-gray-900">Total</span>
-                                    <span class="font-bold text-blue-600">{{ formatCurrency(selectedOrder?.total) }}</span>
+                                <div
+                                    class="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1.5 text-xs sm:text-sm gap-2">
+                                    <span class="font-semibold text-gray-900 dark:text-white">Total</span>
+                                    <span class="font-bold text-blue-600 dark:text-blue-400">{{
+                                        formatCurrency(selectedOrder?.total) }}</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="border-t border-gray-200 pt-3 sm:pt-4">
-                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 mb-2">Payment Details</h4>
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-3 sm:pt-4">
+                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Payment
+                                Details
+                            </h4>
                             <div class="space-y-1.5 text-xs sm:text-sm">
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Method</span>
-                                    <span class="font-medium">{{ selectedOrder?.payment_method || 'N/A' }}</span>
+                                <div class="flex justify-between gap-2">
+                                    <span class="text-gray-600 dark:text-gray-400 shrink-0">Method</span>
+                                    <span class="font-medium text-gray-900 dark:text-white text-right break-words">{{
+                                        selectedOrder?.payment_method || 'N/A' }}</span>
                                 </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Transaction ID</span>
-                                    <span class="font-mono text-xs">{{ selectedOrder?.bkash_transaction_id || 'N/A' }}</span>
+                                <div class="flex justify-between gap-2">
+                                    <span class="text-gray-600 dark:text-gray-400 shrink-0">Transaction ID</span>
+                                    <span
+                                        class="font-mono text-xs text-gray-900 dark:text-white text-right break-all">{{
+                                        selectedOrder?.bkash_transaction_id || 'N/A' }}</span>
                                 </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Payment Status</span>
-                                    <span class="inline-block px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full" :class="getPaymentBadge(selectedOrder?.payment_status)">
-                                        {{ selectedOrder?.payment_status?.charAt(0).toUpperCase() + selectedOrder?.payment_status?.slice(1) }}
+                                <div class="flex justify-between gap-2">
+                                    <span class="text-gray-600 dark:text-gray-400 shrink-0">Payment Status</span>
+                                    <span
+                                        class="inline-block px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full"
+                                        :class="getPaymentBadge(selectedOrder?.payment_status)">
+                                        {{ selectedOrder?.payment_status?.charAt(0).toUpperCase() +
+                                        selectedOrder?.payment_status?.slice(1) }}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="border-t border-gray-200 pt-3 sm:pt-4">
-                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 mb-2">Shipping Address</h4>
-                            <p class="text-xs sm:text-sm text-gray-600">{{ selectedOrder?.shipping_address || 'N/A' }}</p>
-                            <div class="text-xs sm:text-sm text-gray-600 mt-1">
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-3 sm:pt-4">
+                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Shipping
+                                Address
+                            </h4>
+                            <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 break-words">{{
+                                selectedOrder?.shipping_address || 'N/A' }}</p>
+                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1 break-words">
                                 <span>{{ selectedOrder?.city }}, {{ selectedOrder?.state }}</span>
-                                <span v-if="selectedOrder?.postal_code" class="ml-1">- {{ selectedOrder?.postal_code }}</span>
+                                <span v-if="selectedOrder?.postal_code" class="ml-1">- {{ selectedOrder?.postal_code
+                                    }}</span>
                             </div>
-                            <div class="text-xs sm:text-sm text-gray-600">{{ selectedOrder?.country || 'Bangladesh' }}</div>
+                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{{ selectedOrder?.country
+                                ||
+                                'Bangladesh' }}</div>
                         </div>
                     </div>
 
-                    <div class="sticky bottom-0 bg-white border-t border-gray-200 p-3 sm:p-4">
-                        <button 
-                            @click="closeModals"
-                            class="w-full px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
-                        >
+                    <div
+                        class="sticky bottom-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3 sm:p-4">
+                        <button @click="closeModals"
+                            class="w-full px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
                             Close
                         </button>
                     </div>
@@ -1214,83 +1332,83 @@ const restoreOrder = () => {
             </div>
         </div>
 
-        <!-- Edit Modal - Responsive -->
+        <!-- Edit Modal -->
         <div v-if="showEditModal" class="fixed inset-0 z-50 overflow-y-auto" @click.self="closeModals">
-            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4">
+            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4 py-4 sm:py-0">
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-                
-                <div class="relative bg-white rounded-lg max-w-2xl w-full shadow-xl transform transition-all max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-2 sm:mx-0">
-                    <div class="sticky top-0 bg-white z-10 flex items-start justify-between p-3 sm:p-4 border-b border-gray-200">
-                        <h3 class="text-sm sm:text-base md:text-lg font-semibold text-gray-900">
+
+                <div
+                    class="relative bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full shadow-xl dark:shadow-gray-900/50 transform transition-all max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-2 sm:mx-0">
+                    <div
+                        class="sticky top-0 bg-white dark:bg-gray-800 z-10 flex items-start justify-between p-3 sm:p-4 border-b border-gray-200 dark:border-gray-700 gap-2">
+                        <h3
+                            class="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white truncate min-w-0">
                             Edit Order #{{ selectedOrder?.order_number }}
                         </h3>
-                        <button @click="closeModals" class="text-gray-400 hover:text-gray-500">
+                        <button @click="closeModals"
+                            class="text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-300 shrink-0">
                             <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12">
+                                </path>
                             </svg>
                         </button>
                     </div>
 
                     <div class="p-3 sm:p-4 md:p-6 space-y-3 sm:space-y-4">
                         <div>
-                            <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Payment Method</label>
-                            <input 
-                                v-model="editForm.payment_method"
-                                type="text"
+                            <label
+                                class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Payment
+                                Method</label>
+                            <input v-model="editForm.payment_method" type="text"
                                 placeholder="e.g., bkash, cash_on_delivery"
-                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                            />
+                                class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm" />
                         </div>
 
                         <div>
-                            <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Transaction ID</label>
-                            <input 
-                                v-model="editForm.bkash_transaction_id"
-                                type="text"
+                            <label
+                                class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Transaction
+                                ID</label>
+                            <input v-model="editForm.bkash_transaction_id" type="text"
                                 placeholder="Enter transaction ID"
-                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                            />
+                                class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm" />
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Shipping Amount</label>
-                                <input 
-                                    v-model="editForm.shipping"
-                                    type="number"
-                                    step="0.01"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                />
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Shipping
+                                    Amount</label>
+                                <input v-model="editForm.shipping" type="number" step="0.01"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm" />
                             </div>
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Total Amount</label>
-                                <input 
-                                    v-model="editForm.total"
-                                    type="number"
-                                    step="0.01"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                />
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Total
+                                    Amount</label>
+                                <input v-model="editForm.total" type="number" step="0.01"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm" />
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Order Status</label>
-                                <select 
-                                    v-model="editForm.order_status"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                >
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Order
+                                    Status</label>
+                                <select v-model="editForm.order_status"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm">
                                     <option v-for="status in orderStatuses" :key="status" :value="status">
                                         {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                     </option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">Payment Status</label>
-                                <select 
-                                    v-model="editForm.payment_status"
-                                    class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm"
-                                >
+                                <label
+                                    class="block text-[10px] sm:text-xs md:text-sm font-medium text-gray-700 dark:text-gray-300 mb-0.5 sm:mb-1">Payment
+                                    Status</label>
+                                <select v-model="editForm.payment_status"
+                                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs sm:text-sm">
                                     <option v-for="status in paymentStatuses" :key="status" :value="status">
                                         {{ status.charAt(0).toUpperCase() + status.slice(1) }}
                                     </option>
@@ -1299,18 +1417,14 @@ const restoreOrder = () => {
                         </div>
                     </div>
 
-                    <div class="sticky bottom-0 bg-white border-t border-gray-200 p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-end gap-2 sm:gap-3">
-                        <button 
-                            @click="closeModals"
-                            class="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition"
-                        >
+                    <div
+                        class="sticky bottom-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-end gap-2 sm:gap-3">
+                        <button @click="closeModals"
+                            class="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                             Cancel
                         </button>
-                        <button 
-                            @click="updateOrder"
-                            :disabled="isSubmitting"
-                            class="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
+                        <button @click="updateOrder" :disabled="isSubmitting"
+                            class="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
                             <span v-if="isSubmitting">Updating...</span>
                             <span v-else>Update Order</span>
                         </button>
@@ -1319,41 +1433,41 @@ const restoreOrder = () => {
             </div>
         </div>
 
-        <!-- Delete Modal (Soft Delete) - Responsive -->
+        <!-- Delete Modal -->
         <div v-if="showDeleteModal" class="fixed inset-0 z-50 overflow-y-auto" @click.self="closeModals">
-            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4">
+            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4 py-4 sm:py-0">
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-                
-                <div class="relative bg-white rounded-lg max-w-md w-full shadow-xl transform transition-all mx-2 sm:mx-0">
+
+                <div
+                    class="relative bg-white dark:bg-gray-800 rounded-lg max-w-md w-full shadow-xl dark:shadow-gray-900/50 transform transition-all mx-2 sm:mx-0">
                     <div class="p-4 sm:p-6">
                         <div class="flex items-center justify-center mb-4">
-                            <div class="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            <div
+                                class="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-red-600 dark:text-red-400" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                    </path>
                                 </svg>
                             </div>
                         </div>
-                        
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 text-center mb-2">
+
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white text-center mb-2">
                             Move to Trash
                         </h3>
-                        <p class="text-xs sm:text-sm text-gray-500 text-center">
-                            Are you sure you want to delete order #{{ selectedOrder?.order_number }}? 
+                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
+                            Are you sure you want to delete order #{{ selectedOrder?.order_number }}?
                             This will move it to trash. You can restore it later.
                         </p>
-                        
+
                         <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                            <button 
-                                @click="closeModals"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition w-full sm:w-auto"
-                            >
+                            <button @click="closeModals"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition w-full sm:w-auto">
                                 Cancel
                             </button>
-                            <button 
-                                @click="deleteOrder"
-                                :disabled="isSubmitting"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
-                            >
+                            <button @click="deleteOrder" :disabled="isSubmitting"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto">
                                 <span v-if="isSubmitting">Deleting...</span>
                                 <span v-else>Move to Trash</span>
                             </button>
@@ -1363,41 +1477,41 @@ const restoreOrder = () => {
             </div>
         </div>
 
-        <!-- Restore Modal - Responsive -->
+        <!-- Restore Modal -->
         <div v-if="showRestoreModal" class="fixed inset-0 z-50 overflow-y-auto" @click.self="closeModals">
-            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4">
+            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4 py-4 sm:py-0">
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-                
-                <div class="relative bg-white rounded-lg max-w-md w-full shadow-xl transform transition-all mx-2 sm:mx-0">
+
+                <div
+                    class="relative bg-white dark:bg-gray-800 rounded-lg max-w-md w-full shadow-xl dark:shadow-gray-900/50 transform transition-all mx-2 sm:mx-0">
                     <div class="p-4 sm:p-6">
                         <div class="flex items-center justify-center mb-4">
-                            <div class="w-12 h-12 sm:w-16 sm:h-16 bg-green-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            <div
+                                class="w-12 h-12 sm:w-16 sm:h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-green-600 dark:text-green-400" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                                    </path>
                                 </svg>
                             </div>
                         </div>
-                        
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 text-center mb-2">
+
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white text-center mb-2">
                             Restore Order
                         </h3>
-                        <p class="text-xs sm:text-sm text-gray-500 text-center">
-                            Are you sure you want to restore order #{{ selectedOrder?.order_number }}? 
+                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
+                            Are you sure you want to restore order #{{ selectedOrder?.order_number }}?
                             This will make it visible again.
                         </p>
-                        
+
                         <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                            <button 
-                                @click="closeModals"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition w-full sm:w-auto"
-                            >
+                            <button @click="closeModals"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition w-full sm:w-auto">
                                 Cancel
                             </button>
-                            <button 
-                                @click="restoreOrder"
-                                :disabled="isSubmitting"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
-                            >
+                            <button @click="restoreOrder" :disabled="isSubmitting"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto">
                                 <span v-if="isSubmitting">Restoring...</span>
                                 <span v-else>Restore Order</span>
                             </button>
@@ -1407,41 +1521,42 @@ const restoreOrder = () => {
             </div>
         </div>
 
-        <!-- Force Delete Modal (Permanent Delete) - Responsive -->
+        <!-- Force Delete Modal -->
         <div v-if="showForceDeleteModal" class="fixed inset-0 z-50 overflow-y-auto" @click.self="closeModals">
-            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4">
+            <div class="flex items-center justify-center min-h-screen px-2 sm:px-4 py-4 sm:py-0">
                 <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
-                
-                <div class="relative bg-white rounded-lg max-w-md w-full shadow-xl transform transition-all mx-2 sm:mx-0">
+
+                <div
+                    class="relative bg-white dark:bg-gray-800 rounded-lg max-w-md w-full shadow-xl dark:shadow-gray-900/50 transform transition-all mx-2 sm:mx-0">
                     <div class="p-4 sm:p-6">
                         <div class="flex items-center justify-center mb-4">
-                            <div class="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            <div
+                                class="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-red-600 dark:text-red-400" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                    </path>
                                 </svg>
                             </div>
                         </div>
-                        
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 text-center mb-2">
+
+                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white text-center mb-2">
                             Permanently Delete Order
                         </h3>
-                        <p class="text-xs sm:text-sm text-gray-500 text-center">
-                            Are you sure you want to permanently delete order #{{ selectedOrder?.order_number }}? 
-                            <span class="text-red-600 font-medium">This action cannot be undone!</span>
+                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
+                            Are you sure you want to permanently delete order #{{ selectedOrder?.order_number }}?
+                            <span class="text-red-600 dark:text-red-400 font-medium">This action cannot be
+                                undone!</span>
                         </p>
-                        
+
                         <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                            <button 
-                                @click="closeModals"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition w-full sm:w-auto"
-                            >
+                            <button @click="closeModals"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition w-full sm:w-auto">
                                 Cancel
                             </button>
-                            <button 
-                                @click="forceDeleteOrder"
-                                :disabled="isSubmitting"
-                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
-                            >
+                            <button @click="forceDeleteOrder" :disabled="isSubmitting"
+                                class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto">
                                 <span v-if="isSubmitting">Deleting...</span>
                                 <span v-else>Permanently Delete</span>
                             </button>
@@ -1472,6 +1587,21 @@ const restoreOrder = () => {
 
 ::-webkit-scrollbar-thumb:hover {
     background: #a8a8a8;
+}
+
+/* Dark mode scrollbar */
+@media (prefers-color-scheme: dark) {
+    ::-webkit-scrollbar-track {
+        background: #1f2937;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #4b5563;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #6b7280;
+    }
 }
 
 /* Toast animation */
@@ -1515,6 +1645,7 @@ select:disabled {
         opacity: 0;
         transform: scale(0.95) translateY(-10px);
     }
+
     to {
         opacity: 1;
         transform: scale(1) translateY(0);
@@ -1541,7 +1672,9 @@ select[class*="bg-"] {
 
 /* Better touch targets on mobile */
 @media (max-width: 640px) {
-    button, select {
+
+    button,
+    select {
         min-height: 36px;
     }
 }
@@ -1551,12 +1684,15 @@ select[class*="bg-"] {
     .text-[10px] {
         font-size: 8px;
     }
+
     .text-xs {
         font-size: 10px;
     }
+
     .p-2 {
         padding: 0.375rem;
     }
+
     .gap-2 {
         gap: 0.375rem;
     }
@@ -1567,6 +1703,7 @@ select[class*="bg-"] {
     .min-h-screen {
         min-height: auto;
     }
+
     .py-4 {
         padding-top: 0.5rem;
         padding-bottom: 0.5rem;

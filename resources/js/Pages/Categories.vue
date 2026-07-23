@@ -49,11 +49,11 @@ const selectedParentName = ref('');
 // Get all categories with hierarchy indentation
 const getAllCategoriesWithHierarchy = computed(() => {
     if (!categories.value || categories.value.length === 0) return [];
-    
+
     const buildHierarchy = (items, parentId = null, level = 0) => {
         let result = [];
         const filtered = items.filter(item => item.parent_id === parentId);
-        
+
         for (const item of filtered) {
             result.push({
                 ...item,
@@ -65,7 +65,7 @@ const getAllCategoriesWithHierarchy = computed(() => {
         }
         return result;
     };
-    
+
     return buildHierarchy(categories.value);
 });
 
@@ -75,8 +75,8 @@ const filteredParentCategories = computed(() => {
         return getAllCategoriesWithHierarchy.value;
     }
     const query = parentSearchQuery.value.toLowerCase();
-    return getAllCategoriesWithHierarchy.value.filter(cat => 
-        cat.name.toLowerCase().includes(query) || 
+    return getAllCategoriesWithHierarchy.value.filter(cat =>
+        cat.name.toLowerCase().includes(query) ||
         cat.display_name.toLowerCase().includes(query)
     );
 });
@@ -97,7 +97,7 @@ const getCategoryHierarchy = (category) => {
         if (!parent) break;
         current = parent;
     }
-    
+
     if (level === 0) return '📁 Main Category';
     if (level === 1) return '📂 Sub Category';
     if (level === 2) return '📄 Child Category';
@@ -157,12 +157,12 @@ const debouncedSearch = () => {
 // Apply filters
 const applyFilters = () => {
     const queryParams = new URLSearchParams();
-    
+
     if (filters.value.search) queryParams.append('search', filters.value.search);
     if (filters.value.status) queryParams.append('status', filters.value.status);
     if (filters.value.sort_by) queryParams.append('sort_by', filters.value.sort_by);
     if (filters.value.sort_direction) queryParams.append('sort_direction', filters.value.sort_direction);
-    
+
     router.get(`/categories?${queryParams.toString()}`, {}, {
         preserveScroll: true,
         preserveState: true,
@@ -181,7 +181,7 @@ const applyFilters = () => {
 // Change page
 const changePage = (url) => {
     if (!url || url === '#') return;
-    
+
     router.get(url, {}, {
         preserveScroll: true,
         preserveState: true,
@@ -268,14 +268,14 @@ const openCreateModal = () => {
 // Open edit modal
 const openEditModal = (category) => {
     isEditing.value = true;
-    form.value = { 
+    form.value = {
         id: category.id,
         name: category.name,
         parent_id: category.parent_id,
         description: category.description || '',
         status: category.status
     };
-    
+
     // Set parent search query for editing
     if (category.parent_id) {
         const parent = getAllCategoriesWithHierarchy.value.find(c => c.id === category.parent_id);
@@ -287,7 +287,7 @@ const openEditModal = (category) => {
         parentSearchQuery.value = '';
         selectedParentName.value = '';
     }
-    
+
     showParentDropdown.value = false;
     showModal.value = true;
 };
@@ -306,9 +306,9 @@ const saveCategory = () => {
         showToast('Please enter category name', 'error');
         return;
     }
-    
+
     loading.value = true;
-    
+
     if (isEditing.value) {
         router.put(`/admin/categories/${form.value.id}`, {
             name: form.value.name,
@@ -377,9 +377,9 @@ const getSortIcon = (column) => {
 
 // Get status badge class
 const getStatusBadgeClass = (status) => {
-    return status === 'active' 
-        ? 'bg-green-100 text-green-800'
-        : 'bg-gray-100 text-gray-800';
+    return status === 'active'
+        ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+        : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300';
 };
 
 // Get background color for category cards
@@ -414,7 +414,7 @@ onMounted(() => {
     if (page.props.flash?.error) {
         showToast(page.props.flash.error, 'error');
     }
-    
+
     document.addEventListener('click', handleClickOutside);
 });
 </script>
@@ -422,20 +422,20 @@ onMounted(() => {
 <template>
     <AuthenticatedLayout>
         <template #header>
-            <div class="bg-gradient-to-r from-gray-900 via-purple-900 to-gray-900 -mt-6 -mx-4 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 shadow-xl">
+            <div class="bg-gradient-to-r from-gray-900 via-purple-900 to-gray-900 dark:from-gray-950 dark:via-purple-950 dark:to-gray-950 -mt-6 -mx-4 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 shadow-xl">
                 <div class="max-w-7xl mx-auto">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
                             <h2 class="text-2xl sm:text-3xl font-bold text-white">
                                 Category Management
                             </h2>
-                            <p class="text-purple-200 mt-1 text-sm">
+                            <p class="text-purple-200 dark:text-purple-300 mt-1 text-sm">
                                 Electronics → Mobile → Smartphone (Multi-level hierarchy)
                             </p>
                         </div>
                         <button
                             @click="openCreateModal"
-                            class="bg-white text-purple-600 px-4 sm:px-6 py-2 sm:py-3 rounded-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 font-semibold text-sm sm:text-base"
+                            class="bg-white dark:bg-gray-800 text-purple-600 dark:text-purple-400 px-4 sm:px-6 py-2 sm:py-3 rounded-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 font-semibold text-sm sm:text-base border border-gray-200 dark:border-gray-700"
                         >
                             + Add New Category
                         </button>
@@ -444,60 +444,60 @@ onMounted(() => {
             </div>
         </template>
 
-        <div class="py-6 sm:py-12 bg-gray-50 min-h-screen">
+        <div class="py-6 sm:py-12 bg-gray-50 dark:bg-gray-900 min-h-screen">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <!-- Stats Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-gray-500 text-sm font-medium">Total Categories</p>
-                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ pagination.total || categories.length }}</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Total Categories</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1">{{ pagination.total || categories.length }}</p>
                             </div>
-                            <div class="bg-purple-100 rounded-full p-3">
-                                <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="bg-purple-100 dark:bg-purple-900/30 rounded-full p-3">
+                                <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l5 5a2 2 0 01.586 1.414V19a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"></path>
                                 </svg>
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-gray-500 text-sm font-medium">Main Categories</p>
-                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ categories.filter(c => !c.parent_id).length }}</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Main Categories</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1">{{ categories.filter(c => !c.parent_id).length }}</p>
                             </div>
-                            <div class="bg-blue-100 rounded-full p-3">
-                                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="bg-blue-100 dark:bg-blue-900/30 rounded-full p-3">
+                                <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                                 </svg>
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-gray-500 text-sm font-medium">Sub Categories</p>
-                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ categories.filter(c => c.parent_id && !categories.find(p => p.id === c.parent_id)?.parent_id).length }}</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Sub Categories</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1">{{ categories.filter(c => c.parent_id && !categories.find(p => p.id === c.parent_id)?.parent_id).length }}</p>
                             </div>
-                            <div class="bg-green-100 rounded-full p-3">
-                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="bg-green-100 dark:bg-green-900/30 rounded-full p-3">
+                                <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path>
                                 </svg>
                             </div>
                         </div>
                     </div>
-                    
-                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6">
+
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-gray-500 text-sm font-medium">Child Categories</p>
-                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ categories.filter(c => c.parent_id && categories.find(p => p.id === c.parent_id)?.parent_id).length }}</p>
+                                <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Child Categories</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1">{{ categories.filter(c => c.parent_id && categories.find(p => p.id === c.parent_id)?.parent_id).length }}</p>
                             </div>
-                            <div class="bg-orange-100 rounded-full p-3">
-                                <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="bg-orange-100 dark:bg-orange-900/30 rounded-full p-3">
+                                <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                                 </svg>
                             </div>
@@ -506,46 +506,46 @@ onMounted(() => {
                 </div>
 
                 <!-- Filters Section -->
-                <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-6 sm:mb-8">
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-6 mb-6 sm:mb-8">
                     <div class="flex flex-col lg:flex-row gap-4">
                         <div class="flex-1">
                             <input
                                 v-model="filters.search"
                                 type="text"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                 placeholder="Search categories (parent + children will show)..."
                             />
                         </div>
-                        
+
                         <div class="w-full lg:w-48">
                             <select
                                 v-model="filters.status"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                                class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                             >
                                 <option value="">All Status</option>
                                 <option value="active">Active</option>
                                 <option value="inactive">Inactive</option>
                             </select>
                         </div>
-                        
+
                         <div class="flex gap-2">
                             <button
                                 @click="toggleSort('name')"
-                                class="px-4 py-2 bg-gray-100 rounded-lg hover:bg-purple-100 transition-all text-sm"
-                                :class="{'bg-purple-500 text-white': filters.sort_by === 'name'}"
+                                class="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-all text-sm text-gray-700 dark:text-gray-300"
+                                :class="{'bg-purple-500 dark:bg-purple-600 text-white': filters.sort_by === 'name'}"
                             >
                                 Name {{ getSortIcon('name') }}
                             </button>
                             <button
                                 @click="toggleSort('created_at')"
-                                class="px-4 py-2 bg-gray-100 rounded-lg hover:bg-purple-100 transition-all text-sm"
-                                :class="{'bg-purple-500 text-white': filters.sort_by === 'created_at'}"
+                                class="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-all text-sm text-gray-700 dark:text-gray-300"
+                                :class="{'bg-purple-500 dark:bg-purple-600 text-white': filters.sort_by === 'created_at'}"
                             >
                                 Date {{ getSortIcon('created_at') }}
                             </button>
                             <button
                                 @click="resetFilters"
-                                class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-all text-sm"
+                                class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-all text-sm text-gray-700 dark:text-gray-300"
                             >
                                 Reset
                             </button>
@@ -554,81 +554,81 @@ onMounted(() => {
                 </div>
 
                 <!-- Categories Grid -->
-<div v-if="categories.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-    <div 
-        v-for="category in categories" 
-        :key="category.id" 
-        class="group bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300"
-    >
-        <!-- Category Header with Hierarchy Badge -->
-        <div :class="['bg-gradient-to-r', getCardColor(getCategoryLevel(category)), 'p-4 text-white']">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-                    <span class="text-xl">
-                        {{ getCategoryLevel(category) === 0 ? '📁' : (getCategoryLevel(category) === 1 ? '📂' : '📄') }}
-                    </span>
+                <div v-if="categories.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <div
+                        v-for="category in categories"
+                        :key="category.id"
+                        class="group bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 overflow-hidden hover:shadow-xl dark:hover:shadow-gray-700/40 transition-all duration-300"
+                    >
+                        <!-- Category Header with Hierarchy Badge -->
+                        <div :class="['bg-gradient-to-r', getCardColor(getCategoryLevel(category)), 'p-4 text-white']">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                                    <span class="text-xl">
+                                        {{ getCategoryLevel(category) === 0 ? '📁' : (getCategoryLevel(category) === 1 ? '📂' : '📄') }}
+                                    </span>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-lg truncate" :title="category.name">{{ category.name }}</h3>
+                                    <p class="text-xs text-white text-opacity-90">
+                                        {{ getCategoryHierarchy(category) }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category Body - All data in one line -->
+                        <div class="p-4">
+                            <!-- Path in one line -->
+                            <div v-if="getParentChain(category)" class="text-sm mb-2">
+                                <span class="font-medium text-gray-600 dark:text-gray-400">Path:</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ getParentChain(category) }}</span>
+                            </div>
+
+                            <!-- Description in one line with ellipsis for long text (max 50 characters) -->
+                            <div v-if="category.description" class="text-sm mb-2">
+                                <span class="font-medium text-gray-600 dark:text-gray-400">Description:</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400" :title="category.description">
+                                    {{ category.description.length > 50 ? category.description.substring(0, 50) + '...' : category.description }}
+                                </span>
+                            </div>
+
+                            <!-- Status in one line -->
+                            <div class="text-sm">
+                                <span class="font-medium text-gray-600 dark:text-gray-400">Status:</span>
+                                <span :class="[
+                                    getStatusBadgeClass(category.status),
+                                    'px-2 py-0.5 rounded-full text-xs font-semibold inline-block ml-2'
+                                ]">
+                                    {{ category.status === 'active' ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+
+                            <!-- Action Buttons - Side by side -->
+                            <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
+                                <button
+                                    @click="openEditModal(category)"
+                                    class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all text-sm font-semibold"
+                                >
+                                    ✏️ Edit
+                                </button>
+                                <!-- <button
+                                    @click="deleteCategory(category)"
+                                    class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-2 rounded-lg hover:from-red-600 hover:to-pink-600 transition-all text-sm font-semibold"
+                                >
+                                    🗑️ Delete
+                                </button> -->
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex-1">
-                    <h3 class="font-bold text-lg truncate" :title="category.name">{{ category.name }}</h3>
-                    <p class="text-xs text-white text-opacity-90">
-                        {{ getCategoryHierarchy(category) }}
-                    </p>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Category Body - All data in one line -->
-        <div class="p-4">
-            <!-- Path in one line -->
-            <div v-if="getParentChain(category)" class="text-sm mb-2">
-                <span class="font-medium text-gray-600">Path:</span> 
-                <span class="text-xs text-gray-500">{{ getParentChain(category) }}</span>
-            </div>
-            
-            <!-- Description in one line with ellipsis for long text (max 50 characters) -->
-            <div v-if="category.description" class="text-sm mb-2">
-                <span class="font-medium text-gray-600">Description:</span> 
-                <span class="text-xs text-gray-500" :title="category.description">
-                    {{ category.description.length > 50 ? category.description.substring(0, 50) + '...' : category.description }}
-                </span>
-            </div>
-            
-            <!-- Status in one line -->
-            <div class="text-sm">
-                <span class="font-medium text-gray-600">Status:</span> 
-                <span :class="[
-                    getStatusBadgeClass(category.status),
-                    'px-2 py-0.5 rounded-full text-xs font-semibold inline-block ml-2'
-                ]">
-                    {{ category.status === 'active' ? 'Active' : 'Inactive' }}
-                </span>
-            </div>
-            
-            <!-- Action Buttons - Side by side -->
-            <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
-                <button
-                    @click="openEditModal(category)"
-                    class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-2 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all text-sm font-semibold"
-                >
-                    ✏️ Edit
-                </button>
-                <!-- <button
-                    @click="deleteCategory(category)"
-                    class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-2 rounded-lg hover:from-red-600 hover:to-pink-600 transition-all text-sm font-semibold"
-                >
-                    🗑️ Delete
-                </button> -->
-            </div>
-        </div>
-    </div>
-</div>
 
                 <!-- Empty State -->
                 <div v-else class="text-center py-12">
-                    <div class="bg-white rounded-xl shadow-lg p-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:shadow-gray-800/30 p-8">
                         <div class="text-6xl mb-4">📂</div>
-                        <h3 class="text-xl font-semibold text-gray-800 mb-2">No categories found</h3>
-                        <p class="text-gray-500 mb-4">Click the button above to create your first category</p>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-2">No categories found</h3>
+                        <p class="text-gray-500 dark:text-gray-400 mb-4">Click the button above to create your first category</p>
                     </div>
                 </div>
 
@@ -642,9 +642,9 @@ onMounted(() => {
                             :disabled="!link.url || link.active"
                             :class="[
                                 'px-3 py-1 rounded-lg transition-all text-sm',
-                                link.active 
-                                    ? 'bg-purple-500 text-white' 
-                                    : 'bg-gray-100 text-gray-700 hover:bg-purple-100',
+                                link.active
+                                    ? 'bg-purple-500 dark:bg-purple-600 text-white'
+                                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-purple-100 dark:hover:bg-purple-900/30',
                                 (!link.url || link.active) && 'cursor-not-allowed opacity-50'
                             ]"
                             v-html="link.label"
@@ -663,11 +663,11 @@ onMounted(() => {
             leave-from-class="translate-y-0 opacity-100"
             leave-to-class="-translate-y-full opacity-0"
         >
-            <div 
+            <div
                 v-if="toast.show"
                 :class="[
                     'fixed top-4 right-4 left-4 sm:left-auto sm:right-4 min-w-[calc(100%-2rem)] sm:min-w-[320px] rounded-xl shadow-2xl z-50',
-                    toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+                    toast.type === 'success' ? 'bg-green-500 dark:bg-green-600' : 'bg-red-500 dark:bg-red-600'
                 ]"
             >
                 <div class="px-4 py-3 text-white">
@@ -680,34 +680,34 @@ onMounted(() => {
         </transition>
 
         <!-- Create/Edit Modal -->
-        <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4" @click.self="closeModal">
-            <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-md transform transition-all">
+        <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 dark:bg-black/70 backdrop-blur-sm overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4" @click.self="closeModal">
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl dark:shadow-gray-900/50 w-full max-w-md transform transition-all">
                 <div class="bg-gradient-to-r from-purple-500 to-indigo-600 p-4 rounded-t-xl text-white">
                     <div class="flex justify-between items-center">
                         <h3 class="text-xl font-bold">{{ isEditing ? 'Edit Category' : 'Add New Category' }}</h3>
                         <button @click="closeModal" class="text-white hover:text-white/80 text-2xl">&times;</button>
                     </div>
                 </div>
-                
+
                 <form @submit.prevent="saveCategory" class="p-6">
                     <div class="space-y-4">
                         <!-- Category Name -->
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Category Name <span class="text-red-500">*</span></label>
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Category Name <span class="text-red-500">*</span></label>
                             <input
                                 v-model="form.name"
                                 type="text"
                                 required
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                 placeholder="Enter category name"
                                 autocomplete="off"
                             />
                         </div>
-                        
+
                         <!-- Parent Category - Searchable Dropdown -->
                         <div class="relative" id="parent-dropdown">
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Parent Category</label>
-                            
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Parent Category</label>
+
                             <div class="relative">
                                 <input
                                     type="text"
@@ -715,92 +715,92 @@ onMounted(() => {
                                     @focus="showParentDropdown = true"
                                     @input="showParentDropdown = true"
                                     placeholder="Search or select parent category..."
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                 />
-                                
+
                                 <button
                                     v-if="parentSearchQuery"
                                     type="button"
                                     @click="clearParentSelection"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                                 >
                                     ✕
                                 </button>
                             </div>
-                            
-                            <div 
+
+                            <div
                                 v-if="showParentDropdown && filteredParentCategories.length > 0"
-                                class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+                                class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto"
                             >
-                                <div class="sticky top-0 bg-gray-50 px-3 py-2 text-xs text-gray-500 border-b">
+                                <div class="sticky top-0 bg-gray-50 dark:bg-gray-600 px-3 py-2 text-xs text-gray-500 dark:text-gray-300 border-b dark:border-gray-600">
                                     {{ filteredParentCategories.length }} categories found
                                 </div>
                                 <div
                                     v-for="cat in filteredParentCategories"
                                     :key="cat.id"
                                     @click="selectParentCategory(cat)"
-                                    class="px-3 py-2 hover:bg-purple-50 cursor-pointer transition-colors border-b border-gray-100 last:border-0"
-                                    :class="{ 'bg-purple-100': form.parent_id === cat.id }"
+                                    class="px-3 py-2 hover:bg-purple-50 dark:hover:bg-purple-900/30 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-600 last:border-0"
+                                    :class="{ 'bg-purple-100 dark:bg-purple-900/50': form.parent_id === cat.id }"
                                 >
                                     <div class="flex items-center justify-between">
                                         <div>
-                                            <span class="text-sm">
-                                                <span v-for="i in cat.level" :key="i" class="text-gray-400">—</span>
+                                            <span class="text-sm text-gray-900 dark:text-white">
+                                                <span v-for="i in cat.level" :key="i" class="text-gray-400 dark:text-gray-500">—</span>
                                                 {{ cat.name }}
                                             </span>
-                                            <span class="text-xs text-gray-400 ml-2">
+                                            <span class="text-xs text-gray-400 dark:text-gray-500 ml-2">
                                                 (Level {{ cat.level + 1 }})
                                             </span>
                                         </div>
-                                        <span class="text-xs text-gray-400">
+                                        <span class="text-xs text-gray-400 dark:text-gray-500">
                                             {{ cat.parent_id ? '📂 Sub' : '📁 Main' }}
                                         </span>
                                     </div>
                                 </div>
                             </div>
-                            
-                            <div 
+
+                            <div
                                 v-if="showParentDropdown && filteredParentCategories.length === 0 && parentSearchQuery"
-                                class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg p-4 text-center text-gray-500"
+                                class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg p-4 text-center text-gray-500 dark:text-gray-400"
                             >
                                 No categories found matching "{{ parentSearchQuery }}"
                             </div>
-                            
-                            <p class="text-xs text-gray-500 mt-1">
+
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                 💡 Type to search categories. Select from dropdown to set as parent.
                             </p>
                         </div>
 
                         <!-- Selected Parent Preview -->
-                        <div v-if="form.parent_id" class="p-2 bg-purple-50 rounded-lg text-sm">
-                            <span class="font-semibold text-purple-700">Selected Parent:</span>
-                            <span class="ml-2 text-gray-700">{{ selectedParentName || parentSearchQuery }}</span>
+                        <div v-if="form.parent_id" class="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg text-sm">
+                            <span class="font-semibold text-purple-700 dark:text-purple-400">Selected Parent:</span>
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">{{ selectedParentName || parentSearchQuery }}</span>
                             <button
                                 type="button"
                                 @click="clearParentSelection"
-                                class="ml-2 text-red-500 hover:text-red-700 text-xs"
+                                class="ml-2 text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-xs"
                             >
                                 Remove
                             </button>
                         </div>
-                        
+
                         <!-- Description -->
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Description</label>
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Description</label>
                             <textarea
                                 v-model="form.description"
                                 rows="3"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
                                 placeholder="Enter category description (optional)"
                             ></textarea>
                         </div>
-                        
+
                         <!-- Status -->
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Status</label>
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Status</label>
                             <select
                                 v-model="form.status"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                             >
                                 <option value="active">✅ Active</option>
                                 <option value="inactive">⛔ Inactive</option>
@@ -808,23 +808,23 @@ onMounted(() => {
                         </div>
 
                         <!-- Hierarchy Preview -->
-                        <div v-if="form.parent_id || form.name" class="mt-2 p-3 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg">
-                            <p class="text-xs font-semibold text-purple-700 mb-1">📌 Hierarchy Preview:</p>
-                            <p class="text-sm text-gray-700">
+                        <div v-if="form.parent_id || form.name" class="mt-2 p-3 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 rounded-lg">
+                            <p class="text-xs font-semibold text-purple-700 dark:text-purple-400 mb-1">📌 Hierarchy Preview:</p>
+                            <p class="text-sm text-gray-700 dark:text-gray-300">
                                 <span v-if="form.parent_id" class="font-medium">
                                     {{ selectedParentName || parentSearchQuery }}
-                                    <span class="text-purple-500"> → </span>
+                                    <span class="text-purple-500 dark:text-purple-400"> → </span>
                                 </span>
-                                <span class="font-bold text-purple-700">{{ form.name || 'New Category' }}</span>
+                                <span class="font-bold text-purple-700 dark:text-purple-400">{{ form.name || 'New Category' }}</span>
                             </p>
                         </div>
                     </div>
-                    
+
                     <div class="flex gap-3 mt-6">
                         <button
                             type="button"
                             @click="closeModal"
-                            class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-all font-semibold"
+                            class="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-all font-semibold"
                         >
                             Cancel
                         </button>
