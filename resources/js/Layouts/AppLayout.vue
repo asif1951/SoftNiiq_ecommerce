@@ -380,9 +380,6 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                             class="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 group-hover:w-1/2 transition-all duration-300 rounded-full"></span>
                     </Link>
 
-                    <!-- Compare -->
-                   
-
                     <!-- Contact -->
                     <Link :href="route('contact')"
                         class="px-1.5 xl:px-3 2xl:px-4 py-1 xl:py-1.5 2xl:py-2 text-xs xl:text-sm 2xl:text-lg font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 relative group rounded-lg">
@@ -394,9 +391,9 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                     </Link>
                 </div>
 
-                <!-- Search Bar - Fully Responsive -->
+                <!-- Search Bar - Fully Responsive (Desktop) -->
                 <div
-                    class="hidden sm:flex md:flex flex-1 max-w-[80px] xs:max-w-[100px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px] xl:max-w-[260px] 2xl:max-w-sm mx-0.5 xs:mx-1 sm:mx-1 md:mx-2 lg:mx-2.5 xl:mx-3">
+                    class="hidden md:flex flex-1 max-w-[120px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px] xl:max-w-[260px] 2xl:max-w-sm mx-0.5 xs:mx-1 sm:mx-1 md:mx-2 lg:mx-2.5 xl:mx-3">
                     <div class="relative w-full">
                         <div
                             class="absolute inset-0 bg-gradient-to-r from-blue-400/5 to-indigo-400/5 rounded-full blur-2xl">
@@ -419,36 +416,48 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                     </div>
                 </div>
 
-                <!-- Dark Mode Toggle Button -->
-                <button @click="toggleDarkMode"
-                    class="p-1 xs:p-1.5 sm:p-1.5 md:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-all duration-300 group relative"
-                    :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
-                    <!-- Sun Icon (shown in dark mode) -->
-                    <svg v-if="isDark" xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5 lg:h-6 lg:w-6" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-
-                    <!-- Moon Icon (shown in light mode) -->
-                    <svg v-else xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5 lg:h-6 lg:w-6" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                    </svg>
-
-                    <!-- Glow effect on hover -->
-                    <span
-                        class="absolute inset-0 rounded-lg bg-yellow-400/0 group-hover:bg-yellow-400/10 dark:group-hover:bg-yellow-400/5 transition-all duration-300 scale-0 group-hover:scale-100"></span>
-                </button>
                 <!-- Action Buttons - Fully Responsive -->
                 <div
                     class="flex items-center space-x-0.5 xs:space-x-1 sm:space-x-1 md:space-x-1.5 lg:space-x-2 xl:space-x-2.5">
 
+                    <!-- Mobile Search Toggle Button (left side of dark mode) -->
+                    <button @click="searchOpen = !searchOpen"
+                        class="md:hidden p-1 xs:p-1.5 sm:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-300">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            class="h-4 w-4 xs:h-5 xs:w-5 sm:h-5.5 sm:w-5.5" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </button>
+
+                    <!-- Dark Mode Toggle Button -->
+                    <button @click="toggleDarkMode"
+                        class="p-1 xs:p-1.5 sm:p-1.5 md:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-all duration-300 group relative"
+                        :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+                        <!-- Sun Icon (shown in dark mode) -->
+                        <svg v-if="isDark" xmlns="http://www.w3.org/2000/svg"
+                            class="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5 lg:h-6 lg:w-6" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+
+                        <!-- Moon Icon (shown in light mode) -->
+                        <svg v-else xmlns="http://www.w3.org/2000/svg"
+                            class="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5 lg:h-6 lg:w-6" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+
+                        <!-- Glow effect on hover -->
+                        <span
+                            class="absolute inset-0 rounded-lg bg-yellow-400/0 group-hover:bg-yellow-400/10 dark:group-hover:bg-yellow-400/5 transition-all duration-300 scale-0 group-hover:scale-100"></span>
+                    </button>
+
                     <!-- Compare Button -->
-                    <button @click="navigateToCompare"
+                    <button @click="navigateToCompare" title="Compare"
                         class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
                         <svg xmlns="http://www.w3.org/2000/svg"
                             class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6"
@@ -463,7 +472,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                     </button>
 
                     <!-- Wishlist Button -->
-                    <button @click="wishlistModalOpen = true"
+                    <button @click="wishlistModalOpen = true" title="Wishlist"
                         class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
                         <svg xmlns="http://www.w3.org/2000/svg"
                             class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6"
@@ -478,7 +487,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                     </button>
 
                     <!-- Cart Button -->
-                    <button @click="cartModalOpen = true"
+                    <button @click="cartModalOpen = true" title="Cart"
                         class="relative p-1 xs:p-1.5 sm:p-1.5 md:p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 group">
                         <svg xmlns="http://www.w3.org/2000/svg"
                             class="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5 xl:h-6 xl:w-6"
@@ -609,16 +618,15 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
 
             <!-- Mobile Search -->
             <div v-show="searchOpen"
-                class="sm:hidden md:hidden py-1.5 xs:py-2 border-t border-gray-100 dark:border-gray-800">
+                class="md:hidden py-1.5 xs:py-2 border-t border-gray-100 dark:border-gray-800">
                 <div class="relative w-full">
                     <input v-model="globalSearch" type="text" placeholder="Search products..."
                         class="w-full px-3 xs:px-4 py-1.5 xs:py-2 sm:py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-xs xs:text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all">
-                    <button
-                        class="absolute right-1.5 xs:right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 xs:h-5 xs:w-5" fill="none"
-                            viewBox="0 0 24 24" stroke="currentColor">
+                    <button @click="searchOpen = false"
+                        class="absolute right-2 xs:right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                        <svg class="w-4 h-4 xs:w-5 xs:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 </div>

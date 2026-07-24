@@ -22,7 +22,7 @@ const submit = () => {
 
 <template>
     <AppLayout>
-        <Head title="Register" />
+        <Head title="Register | SoftNiiq E-commerce" />
 
         <div class="min-h-screen flex items-center justify-center py-4 px-3 sm:py-6 sm:px-4 lg:py-8 lg:px-6 relative overflow-hidden bg-gradient-to-br from-[#f5f3ff] via-white to-[#ede9fe]">
             <!-- Animated Background - Responsive -->

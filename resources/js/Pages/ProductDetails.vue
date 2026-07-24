@@ -295,7 +295,7 @@ const thumbnailImages = computed(() => {
     return productImages.value.map(img => getImageUrl(img.image_path));
 });
 
-// Change image
+// Change image - updates the main image when thumbnail is clicked
 const changeImage = (index) => {
     currentImageIndex.value = index;
 };
@@ -770,12 +770,21 @@ const renderStars = (rating) => {
 
                             <!-- Thumbnail Images -->
                             <div v-if="thumbnailImages.length > 1" class="flex gap-2 overflow-x-auto pb-2">
-                                <div v-for="(thumb, index) in thumbnailImages" :key="index" @click="changeImage(index)"
-                                    class="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-200 hover:opacity-80"
-                                    :class="currentImageIndex === index ? 'border-blue-500' : 'border-transparent hover:border-gray-300'">
-                                    <img :src="thumb" :alt="`Product image ${index + 1}`"
-                                        class="w-full h-full object-cover" @click.stop="openImageModal(thumb)">
-                                </div>
+                                <div
+    v-for="(thumb, index) in thumbnailImages"
+    :key="thumb"
+    @click="changeImage(index)"
+    class="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-200 hover:opacity-80"
+    :class="currentImageIndex === index
+        ? 'border-blue-500 shadow-lg shadow-blue-500/30'
+        : 'border-transparent hover:border-gray-300'"
+>
+    <img
+        :src="thumb"
+        :alt="`Product image ${index + 1}`"
+        class="w-full h-full object-cover"
+    >
+</div>
                             </div>
                         </div>
 
@@ -845,10 +854,9 @@ const renderStars = (rating) => {
                                 <h3
                                     class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-1 sm:mb-2">
                                     Description</h3>
-                                <p class="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed">
-                                    {{ product.long_description || product.short_description || `No description
-                                    available for this product.` }}
-                                </p>
+                                <p class="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed whitespace-pre-line">
+    {{ product.long_description || product.short_description || 'No description available for this product.' }}
+</p>
                             </div>
 
                             <!-- Variants -->
