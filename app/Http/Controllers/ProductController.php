@@ -8,30 +8,39 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\Category;
+use App\Models\Order;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Carbon\Carbon;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $products = Product::with([
+            // Get page parameters for each section
+            $flashSalePage = $request->input('flash_sale_page', 1);
+            $newArrivalPage = $request->input('new_arrival_page', 1);
+            $bestSellerPage = $request->input('best_seller_page', 1);
+            $featuredPage = $request->input('featured_page', 1);
+            $perPage = 15;
+            
+            $allProducts = Product::with([
                 'images' => function($query) {
                     $query->orderBy('is_main', 'desc')->orderBy('order', 'asc');
                 },
                 'variants',
-                'categoryInfo',  // Load category relationship
-                'brandInfo'      // Load brand relationship
+                'categoryInfo',
+                'brandInfo'
             ])->latest()->get();
             
             // Get all categories with hierarchy for dropdown
             $allCategories = Category::where('status', 'active')->orderBy('name')->get();
             $categoryTree = $this->buildCategoryTree($allCategories);
             
-            // Process each product to add main_image and average rating
-            foreach ($products as $product) {
+            // Process each product to add computed fields
+            $processedProducts = $allProducts->map(function($product) {
                 // Calculate final price if not already set
                 if ($product->discount_percent > 0 && $product->final_price == 0) {
                     $product->final_price = $product->price - (($product->price * $product->discount_percent) / 100);
@@ -49,34 +58,106 @@ class ProductController extends Controller
                 
                 // Add brand name to product
                 $product->brand_name = $product->brandInfo?->name;
-            }
+                
+                return $product;
+            });
+
+            // =============================================
+            // BEST SELLER: Products from orders (most ordered)
+            // =============================================
+            $bestSellerProductIds = $this->getBestSellerProductIds();
             
-            // Debug - check if ratings are being fetched
-            Log::info('Products with ratings:', [
-                'count' => $products->count(),
-                'first_product' => $products->first() ? [
-                    'id' => $products->first()->id,
-                    'name' => $products->first()->product_name,
-                    'category_name' => $products->first()->category_name,
-                    'brand_name' => $products->first()->brand_name,
-                    'average_rating' => $products->first()->average_rating ?? 0,
-                    'total_reviews' => $products->first()->total_reviews ?? 0,
-                ] : null
+            // Filter best seller products
+            $bestSellerProducts = $processedProducts->filter(function($product) use ($bestSellerProductIds) {
+                return in_array($product->id, $bestSellerProductIds);
+            })->sortBy(function($product) use ($bestSellerProductIds) {
+                // Sort by order count (higher first)
+                return -array_search($product->id, $bestSellerProductIds);
+            })->values();
+
+            // =============================================
+            // FLASH SALE: All products with discount > 0
+            // =============================================
+            $flashSaleProducts = $processedProducts->filter(function($product) {
+                return $product->discount_percent > 0;
+            })->values();
+
+            // =============================================
+            // NEW ARRIVAL: Products created within last 30 days
+            // =============================================
+            $oneMonthAgo = Carbon::now()->subDays(30);
+            $newArrivalProducts = $processedProducts->filter(function($product) use ($oneMonthAgo) {
+                return $product->created_at >= $oneMonthAgo;
+            })->values();
+
+            // =============================================
+            // FEATURED PRODUCTS: All products (except those already in flash sale, new arrival, or best seller)
+            // =============================================
+            $flashSaleIds = $flashSaleProducts->pluck('id')->toArray();
+            $newArrivalIds = $newArrivalProducts->pluck('id')->toArray();
+            $bestSellerIds = $bestSellerProducts->pluck('id')->toArray();
+            
+            $featuredProducts = $processedProducts->filter(function($product) use ($flashSaleIds, $newArrivalIds, $bestSellerIds) {
+                return !in_array($product->id, $flashSaleIds) && 
+                       !in_array($product->id, $newArrivalIds) &&
+                       !in_array($product->id, $bestSellerIds);
+            })->values();
+
+            // =============================================
+            // APPLY PAGINATION ON EACH SECTION
+            // =============================================
+            
+            // Flash Sale Pagination
+            $flashSalePaginated = $this->paginateCollection($flashSaleProducts, $perPage, $flashSalePage, 'flash_sale_page');
+            
+            // New Arrival Pagination
+            $newArrivalPaginated = $this->paginateCollection($newArrivalProducts, $perPage, $newArrivalPage, 'new_arrival_page');
+            
+            // Best Seller Pagination
+            $bestSellerPaginated = $this->paginateCollection($bestSellerProducts, $perPage, $bestSellerPage, 'best_seller_page');
+            
+            // Featured Products Pagination
+            $featuredPaginated = $this->paginateCollection($featuredProducts, $perPage, $featuredPage, 'featured_page');
+
+            // Debug logging
+            Log::info('Product categorization:', [
+                'total_products' => $processedProducts->count(),
+                'flash_sale' => $flashSaleProducts->count(),
+                'new_arrival' => $newArrivalProducts->count(),
+                'best_seller' => $bestSellerProducts->count(),
+                'featured' => $featuredProducts->count(),
             ]);
             
             return Inertia::render('Welcome', [
-                'products' => $products,
-                'categories' => $categoryTree, // Pass category tree to Vue
+                'products' => $processedProducts->values()->toArray(),
+                'flashSaleProducts' => $flashSalePaginated['data'],
+                'flashSalePagination' => $flashSalePaginated['pagination'],
+                'topProducts' => $newArrivalPaginated['data'],
+                'newArrivalPagination' => $newArrivalPaginated['pagination'],
+                'bestSellerProducts' => $bestSellerPaginated['data'],
+                'bestSellerPagination' => $bestSellerPaginated['pagination'],
+                'regularProducts' => $featuredPaginated['data'],
+                'featuredPagination' => $featuredPaginated['pagination'],
+                'categories' => $categoryTree,
                 'canLogin' => true,
                 'canRegister' => true,
                 'laravelVersion' => app()->version(),
                 'phpVersion' => phpversion(),
             ]);
+            
         } catch (\Exception $e) {
             Log::error('Product index error: ' . $e->getMessage());
             
             return Inertia::render('Welcome', [
                 'products' => [],
+                'flashSaleProducts' => [],
+                'flashSalePagination' => null,
+                'topProducts' => [],
+                'newArrivalPagination' => null,
+                'bestSellerProducts' => [],
+                'bestSellerPagination' => null,
+                'regularProducts' => [],
+                'featuredPagination' => null,
                 'categories' => [],
                 'error' => $e->getMessage(),
                 'canLogin' => true,
@@ -84,6 +165,72 @@ class ProductController extends Controller
                 'laravelVersion' => app()->version(),
                 'phpVersion' => phpversion(),
             ]);
+        }
+    }
+
+    /**
+     * Paginate a collection
+     */
+    private function paginateCollection($collection, $perPage, $currentPage, $pageName)
+    {
+        $total = $collection->count();
+        $lastPage = max(1, ceil($total / $perPage));
+        $currentPage = max(1, min($currentPage, $lastPage));
+        
+        $data = $collection->slice(($currentPage - 1) * $perPage, $perPage)->values();
+        
+        return [
+            'data' => $data->toArray(),
+            'pagination' => [
+                'total' => $total,
+                'per_page' => $perPage,
+                'current_page' => $currentPage,
+                'last_page' => $lastPage,
+                'from' => ($currentPage - 1) * $perPage + 1,
+                'to' => min($currentPage * $perPage, $total),
+                'page_name' => $pageName
+            ]
+        ];
+    }
+
+    /**
+     * Get best seller product IDs from orders
+     * Returns array of product IDs sorted by order count (most ordered first)
+     */
+    private function getBestSellerProductIds()
+    {
+        try {
+            // Get all orders with their items
+            $orders = Order::where('order_status', '!=', 'cancelled')
+                          ->where('order_status', '!=', 'pending')
+                          ->get();
+            
+            $productCount = [];
+            
+            foreach ($orders as $order) {
+                $items = json_decode($order->items, true);
+                if (is_array($items)) {
+                    foreach ($items as $item) {
+                        $productId = $item['id'] ?? $item['product_id'] ?? null;
+                        if ($productId) {
+                            $quantity = $item['qty'] ?? $item['quantity'] ?? 1;
+                            if (!isset($productCount[$productId])) {
+                                $productCount[$productId] = 0;
+                            }
+                            $productCount[$productId] += (int)$quantity;
+                        }
+                    }
+                }
+            }
+            
+            // Sort by count (highest first) and return only IDs
+            arsort($productCount);
+            
+            return array_keys($productCount);
+            
+        } catch (\Exception $e) {
+            Log::error('Error getting best seller products: ' . $e->getMessage());
+            return [];
         }
     }
     
@@ -123,13 +270,10 @@ class ProductController extends Controller
             }
             
             if ($request->filled('category')) {
-                // If category is a name, find by name, or use ID
                 $categoryId = $request->category;
-                // Check if it's a numeric ID
                 if (is_numeric($categoryId)) {
                     $query->where('category', $categoryId);
                 } else {
-                    // Find category by name
                     $category = Category::where('name', $categoryId)->first();
                     if ($category) {
                         $query->where('category', $category->id);
@@ -153,7 +297,7 @@ class ProductController extends Controller
                 'images',
                 'variants',
                 'categoryInfo',
-                'brandInfo'      // Load brand relationship
+                'brandInfo'
             ])->orderBy('created_at', 'desc')->get();
             
             foreach ($products as $product) {
@@ -163,7 +307,6 @@ class ProductController extends Controller
                     $product->final_price = $product->price;
                 }
                 
-                // Get main image URL for display
                 if ($product->images && $product->images->count() > 0) {
                     $mainImage = $product->images->where('is_main', 1)->first();
                     if ($mainImage) {
@@ -177,14 +320,10 @@ class ProductController extends Controller
                 
                 $product->main_image = $product->image_url;
                 
-                // Get average rating for this product
                 $product->average_rating = Review::getAverageRating($product->id);
                 $product->total_reviews = Review::getTotalReviews($product->id);
                 
-                // Add category name
                 $product->category_name = $product->categoryInfo?->name;
-                
-                // Add brand name
                 $product->brand_name = $product->brandInfo?->name;
             }
             
