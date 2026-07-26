@@ -116,7 +116,7 @@ const updateCartWithLatestStock = () => {
             quantity: newQuantity
         };
     });
-    saveCart();
+    saveCart(false);
 };
 
 // Load data from localStorage
@@ -141,9 +141,11 @@ const loadStoredData = () => {
 };
 
 // Save data to localStorage
-const saveCart = () => {
+const saveCart = (notify = true) => {
     localStorage.setItem('cart', JSON.stringify(cartItems.value));
-    window.dispatchEvent(new CustomEvent('cart-updated'));
+    if (notify) {
+        window.dispatchEvent(new CustomEvent('cart-updated'));
+    }
 };
 
 const saveWishlist = () => {
@@ -198,7 +200,6 @@ const addToCart = (product) => {
     }
 
     saveCart();
-    window.dispatchEvent(new Event('storage'));
 
     setTimeout(() => {
         addedToCartFeedback.value[product.id] = false;
@@ -230,7 +231,6 @@ const addToWishlist = (product) => {
             main_image: productImage
         });
         saveWishlist();
-        window.dispatchEvent(new Event('storage'));
         showToast(`❤️ ${product.product_name} added to wishlist!`, 'info');
     } else {
         showToast(`Already in wishlist!`, 'info');
@@ -287,7 +287,6 @@ const handleCustomEvent = () => {
 watch(() => props.products, (newProducts) => {
     if (newProducts) {
         updateCartWithLatestStock();
-        window.dispatchEvent(new Event('storage'));
     }
 }, { deep: true });
 
@@ -543,7 +542,7 @@ const getBrandName = (product) => {
                     class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-3 sm:p-4 md:p-5 mb-6 sm:mb-8 md:mb-10 w-full">
                     <div
                         class="flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-6 items-stretch lg:items-center justify-between">
-                        <div class="flex flex-wrap gap-2 sm:gap-3">
+                        <div class="flex flex-wrap gap-2 sm:gap-3 items-center">
                             <select v-model="selectedCategory" @change="applyFilters"
                                 class="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-red-500 cursor-pointer">
                                 <option value="">All Categories</option>
@@ -581,6 +580,17 @@ const getBrandName = (product) => {
                                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                             </div>
+
+                            <!-- Clear Filters Button -->
+                            <button
+                                @click="selectedCategory = ''; priceRange = 'all'; sortBy = 'discount-high'; searchQuery = ''; applyFilters();"
+                                class="px-3 sm:px-4 py-1.5 sm:py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-300 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5"
+                                title="Clear all filters">
+                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span class="hidden xs:inline">Clear</span>
+                            </button>
                         </div>
 
                         <div class="flex gap-2 sm:gap-3 items-center justify-between lg:justify-end">

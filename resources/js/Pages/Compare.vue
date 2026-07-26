@@ -220,7 +220,7 @@ window.removeFromCompare = removeFromCompare;
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                     </svg>
                                     <span class="text-white font-bold text-lg xs:text-xl sm:text-2xl">{{ compareItems.length }}</span>
-                                    <span class="text-white/80 text-xs xs:text-sm sm:text-base font-medium">Products</span>
+                                    <span class="text-white/80 text-xs xs:text-sm sm:text-base font-medium">/ 4 Products</span>
                                 </div>
                                 
                                 <button 
@@ -235,6 +235,27 @@ window.removeFromCompare = removeFromCompare;
                                         Clear All
                                     </span>
                                 </button>
+
+                                <!-- Add More Products Button (when less than 4) -->
+                                <Link 
+                                    v-if="compareItems.length < 4"
+                                    href="/"
+                                    class="group relative px-4 xs:px-5 sm:px-6 py-2 xs:py-2.5 sm:py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-2xl border border-white/30 overflow-hidden shadow-lg"
+                                >
+                                    <span class="absolute inset-0 bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-700 ease-in-out"></span>
+                                    <span class="relative z-10 flex items-center gap-2">
+                                        <svg class="w-4 h-4 xs:w-5 xs:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        Add More
+                                    </span>
+                                </Link>
+
+                                <!-- Maximum Limit Message -->
+                                <div v-else class="bg-yellow-500/30 backdrop-blur-md rounded-2xl px-4 xs:px-5 sm:px-6 py-2 xs:py-2.5 sm:py-3 border border-yellow-400/30 shadow-lg flex items-center gap-2 xs:gap-3">
+                                    <span class="text-2xl xs:text-3xl">⚠️</span>
+                                    <span class="text-white font-semibold text-xs xs:text-sm sm:text-base">Maximum 4 products reached</span>
+                                </div>
                             </div>
                         </div>
                         
@@ -245,6 +266,16 @@ window.removeFromCompare = removeFromCompare;
 
                 <!-- Compare Table - Premium Design -->
                 <div v-if="hasItems" class="bg-white dark:bg-gray-800/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-gray-200/50 dark:border-gray-700/30 overflow-hidden hover:shadow-purple-500/10 transition-shadow duration-500">
+                    <!-- Limit Info Banner (when 4 products) -->
+                    <div v-if="compareItems.length === 4" class="bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-900/20 dark:to-amber-900/20 border-b border-yellow-200/50 dark:border-yellow-700/30 px-4 xs:px-5 sm:px-6 md:px-8 py-2.5 xs:py-3 sm:py-4">
+                        <div class="flex items-center justify-center gap-2 xs:gap-3 text-yellow-700 dark:text-yellow-400">
+                            <svg class="w-5 h-5 xs:w-6 xs:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <span class="text-xs xs:text-sm sm:text-base font-semibold">Maximum limit reached! Remove a product to add a new one.</span>
+                        </div>
+                    </div>
+
                     <div class="overflow-x-auto overflow-y-visible">
                         <table class="w-full text-[10px] xs:text-xs sm:text-sm md:text-base">
                             <thead>
@@ -498,19 +529,6 @@ window.removeFromCompare = removeFromCompare;
                             Start Shopping Now
                             <span class="text-white/60 text-sm">→</span>
                         </Link>
-                    </div>
-                </div>
-
-                <!-- Product Count Footer -->
-                <div v-if="hasItems" class="mt-5 xs:mt-6 sm:mt-7 flex justify-center">
-                    <div class="inline-flex items-center gap-2 xs:gap-3 bg-white dark:bg-gray-800/50 backdrop-blur-sm px-5 xs:px-6 sm:px-8 py-2.5 xs:py-3 sm:py-3.5 rounded-full shadow-lg border border-purple-200/30 dark:border-purple-700/30">
-                        <svg class="w-4 h-4 xs:w-5 xs:h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span class="text-gray-600 dark:text-gray-400 text-[10px] xs:text-xs sm:text-sm md:text-base">
-                            Showing <span class="font-extrabold text-purple-600 dark:text-purple-400">{{ compareItems.length }}</span> product{{ compareItems.length > 1 ? 's' : '' }} for comparison
-                        </span>
-                        <span class="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
                     </div>
                 </div>
             </div>

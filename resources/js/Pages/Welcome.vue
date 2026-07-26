@@ -116,7 +116,7 @@ const updateCartWithLatestStock = () => {
             quantity: newQuantity
         };
     });
-    saveCart();
+    saveCart(false);
 };
 
 // Show toast notification
@@ -144,9 +144,11 @@ const loadStoredData = () => {
 };
 
 // Save data to localStorage
-const saveCart = () => {
+const saveCart = (notify = true) => {
     localStorage.setItem('cart', JSON.stringify(cartItems.value));
-    window.dispatchEvent(new CustomEvent('cart-updated'));
+    if (notify) {
+        window.dispatchEvent(new CustomEvent('cart-updated'));
+    }
 };
 
 const saveWishlist = () => {
@@ -205,7 +207,6 @@ const addToCart = (product) => {
     }
 
     saveCart();
-    window.dispatchEvent(new Event('storage'));
 
     setTimeout(() => {
         addedToCartFeedback.value[product.id] = false;
@@ -235,7 +236,6 @@ const addToWishlist = (product) => {
             main_image: product.main_image
         });
         saveWishlist();
-        window.dispatchEvent(new Event('storage'));
         showToast(`❤️ ${product.product_name} added to wishlist!`, 'info');
     } else {
         showToast(`Already in wishlist!`, 'info');
@@ -276,7 +276,6 @@ const addToCompare = (product) => {
             description: product.description || ''
         });
         saveCompare();
-        window.dispatchEvent(new Event('storage'));
         showToast(`📊 ${product.product_name} added to compare!`, 'info');
     } else {
         showToast(`Already in compare list!`, 'info');
@@ -286,7 +285,6 @@ const addToCompare = (product) => {
 const removeFromCompare = (productId) => {
     compareItems.value = compareItems.value.filter(item => item.id !== productId);
     saveCompare();
-    window.dispatchEvent(new Event('storage'));
     showToast('Product removed from compare list', 'info');
 };
 
@@ -345,7 +343,6 @@ const handleCustomEvent = () => {
 watch(() => props.products, (newProducts) => {
     if (newProducts) {
         updateCartWithLatestStock();
-        window.dispatchEvent(new Event('storage'));
     }
 }, { deep: true });
 
@@ -752,7 +749,6 @@ window.updateQuantitySync = updateQuantitySync;
 window.getProductStock = getProductStock;
 window.updateCartWithLatestStock = updateCartWithLatestStock;
 </script>
-
 <template>
     <AppLayout
         :can-login="canLogin"
@@ -886,7 +882,7 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2 sm:gap-3">
+                        <div class="flex flex-wrap gap-2 sm:gap-3 items-center">
                             <select
                                 v-model="selectedCategory"
                                 class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
@@ -923,6 +919,18 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                                 <option value="price-high">Price: High to Low</option>
                                 <option value="name">Name A-Z</option>
                             </select>
+
+                            <!-- Clear Filters Button -->
+                            <button
+                                @click="searchQuery = ''; selectedCategory = ''; priceRange = 'all'; sortBy = 'newest'"
+                                class="px-3 sm:px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-300 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5"
+                                title="Clear all filters"
+                            >
+                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span class="hidden xs:inline">Clear</span>
+                            </button>
                         </div>
 
                         <div class="flex gap-2 sm:gap-3 items-center justify-between lg:justify-end">
