@@ -65,6 +65,15 @@ const props = defineProps({
     pagination: {
         type: Object,
         default: null
+    },
+    filters: {
+        type: Object,
+        default: () => ({
+            search: '',
+            category: '',
+            price_range: 'all',
+            sort_by: 'newest'
+        })
     }
 });
 
@@ -340,97 +349,82 @@ watch(() => props.products, (newProducts) => {
     }
 }, { deep: true });
 
-// Search and filter functionality
-const searchQuery = ref('');
-const selectedCategory = ref('');
-const priceRange = ref('all');
-const sortBy = ref('newest');
+// =============================================
+// FILTER STATE - using props from backend
+// =============================================
+const searchQuery = ref(props.filters?.search || '');
+const selectedCategory = ref(props.filters?.category || '');
+const priceRange = ref(props.filters?.price_range || 'all');
+const sortBy = ref(props.filters?.sort_by || 'newest');
 
-// Handle global search from navbar
-const handleGlobalSearch = (event) => {
-    searchQuery.value = event.detail;
+// Debounce timer for search
+let searchTimeout = null;
+
+// Apply filters - backend driven
+const applyFilters = () => {
+    // Clear any pending timeout
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+        searchTimeout = null;
+    }
+    
+    // Use debounce for search to avoid too many requests
+    searchTimeout = setTimeout(() => {
+        router.get('/', {
+            search: searchQuery.value,
+            category: selectedCategory.value,
+            price_range: priceRange.value,
+            sort_by: sortBy.value,
+            flash_sale_page: 1,
+            new_arrival_page: 1,
+            best_seller_page: 1,
+            featured_page: 1
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['products', 'flashSaleProducts', 'flashSalePagination', 'topProducts', 'newArrivalPagination', 'bestSellerProducts', 'bestSellerPagination', 'regularProducts', 'featuredPagination', 'filters']
+        });
+    }, 300);
 };
 
+// Watch for filter changes
+watch([searchQuery, selectedCategory, priceRange, sortBy], () => {
+    applyFilters();
+});
+
+// Categories
 const categories = computed(() => {
     return props.categories || [];
 });
 
 // =============================================
-// Filtered products for each section
+// Filtered products for each section (using backend filtered data)
 // =============================================
 
-// Apply filters to any product array
-const applyFilters = (products) => {
-    let filtered = [...products];
-
-    if (searchQuery.value) {
-        filtered = filtered.filter(product =>
-            product.product_name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-            (product.brandInfo?.name && product.brandInfo.name.toLowerCase().includes(searchQuery.value.toLowerCase())) ||
-            (product.brand && product.brand.toString().toLowerCase().includes(searchQuery.value.toLowerCase()))
-        );
-    }
-
-    if (selectedCategory.value) {
-        filtered = filtered.filter(product =>
-            product.categoryInfo?.name === selectedCategory.value ||
-            product.category_name === selectedCategory.value
-        );
-    }
-
-    if (priceRange.value !== 'all') {
-        const [min, max] = priceRange.value.split('-').map(Number);
-        filtered = filtered.filter(product => {
-            const price = product.final_price || product.price;
-            return price >= min && (max ? price <= max : true);
-        });
-    }
-
-    switch (sortBy.value) {
-        case 'price-low':
-            filtered.sort((a, b) => (a.final_price || a.price) - (b.final_price || b.price));
-            break;
-        case 'price-high':
-            filtered.sort((a, b) => (b.final_price || b.price) - (a.final_price || a.price));
-            break;
-        case 'name':
-            filtered.sort((a, b) => a.product_name.localeCompare(b.product_name));
-            break;
-        default:
-            filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    }
-
-    return filtered;
-};
-
-// Filtered Flash Sale Products (with backend pagination data)
+// Flash Sale Products (already filtered by backend)
 const filteredFlashSaleProducts = computed(() => {
-    return applyFilters(props.flashSaleProducts || []);
+    return props.flashSaleProducts || [];
 });
 
-// Filtered New Arrival Products (with backend pagination data)
+// New Arrival Products (already filtered by backend)
 const filteredNewArrivalProducts = computed(() => {
-    return applyFilters(props.topProducts || []);
+    return props.topProducts || [];
 });
 
-// Filtered Best Seller Products (with backend pagination data)
+// Best Seller Products (already filtered by backend)
 const filteredBestSellerProducts = computed(() => {
-    return applyFilters(props.bestSellerProducts || []);
+    return props.bestSellerProducts || [];
 });
 
-// Filtered Featured Products (with backend pagination data)
+// Featured Products (already filtered by backend)
 const filteredFeaturedProducts = computed(() => {
-    return applyFilters(props.regularProducts || []);
+    return props.regularProducts || [];
 });
 
-// Keep allProducts for backward compatibility
+// All products (already filtered by backend)
 const allProducts = computed(() => {
-    return applyFilters(props.products || []);
+    return props.products || [];
 });
-
-// =============================================
-// END: Filtered products for each section
-// =============================================
 
 // =============================================
 // Backend Pagination Functions
@@ -440,6 +434,10 @@ const allProducts = computed(() => {
 const goToFlashSalePage = (page) => {
     if (page < 1 || page > (props.flashSalePagination?.last_page || 1)) return;
     router.get('/', {
+        search: searchQuery.value,
+        category: selectedCategory.value,
+        price_range: priceRange.value,
+        sort_by: sortBy.value,
         flash_sale_page: page,
         new_arrival_page: props.newArrivalPagination?.current_page || 1,
         best_seller_page: props.bestSellerPagination?.current_page || 1,
@@ -455,6 +453,10 @@ const goToFlashSalePage = (page) => {
 const goToNewArrivalPage = (page) => {
     if (page < 1 || page > (props.newArrivalPagination?.last_page || 1)) return;
     router.get('/', {
+        search: searchQuery.value,
+        category: selectedCategory.value,
+        price_range: priceRange.value,
+        sort_by: sortBy.value,
         flash_sale_page: props.flashSalePagination?.current_page || 1,
         new_arrival_page: page,
         best_seller_page: props.bestSellerPagination?.current_page || 1,
@@ -470,6 +472,10 @@ const goToNewArrivalPage = (page) => {
 const goToBestSellerPage = (page) => {
     if (page < 1 || page > (props.bestSellerPagination?.last_page || 1)) return;
     router.get('/', {
+        search: searchQuery.value,
+        category: selectedCategory.value,
+        price_range: priceRange.value,
+        sort_by: sortBy.value,
         flash_sale_page: props.flashSalePagination?.current_page || 1,
         new_arrival_page: props.newArrivalPagination?.current_page || 1,
         best_seller_page: page,
@@ -485,6 +491,10 @@ const goToBestSellerPage = (page) => {
 const goToFeaturedPage = (page) => {
     if (page < 1 || page > (props.featuredPagination?.last_page || 1)) return;
     router.get('/', {
+        search: searchQuery.value,
+        category: selectedCategory.value,
+        price_range: priceRange.value,
+        sort_by: sortBy.value,
         flash_sale_page: props.flashSalePagination?.current_page || 1,
         new_arrival_page: props.newArrivalPagination?.current_page || 1,
         best_seller_page: props.bestSellerPagination?.current_page || 1,
@@ -495,24 +505,6 @@ const goToFeaturedPage = (page) => {
         only: ['regularProducts', 'featuredPagination']
     });
 };
-
-// Watch for filter changes to reset all pagination to page 1
-watch([searchQuery, selectedCategory, priceRange, sortBy], () => {
-    router.get('/', {
-        flash_sale_page: 1,
-        new_arrival_page: 1,
-        best_seller_page: 1,
-        featured_page: 1
-    }, {
-        preserveScroll: true,
-        preserveState: false,
-        only: ['products', 'flashSaleProducts', 'flashSalePagination', 'topProducts', 'newArrivalPagination', 'bestSellerProducts', 'bestSellerPagination', 'regularProducts', 'featuredPagination']
-    });
-});
-
-// =============================================
-// END: Backend Pagination Functions
-// =============================================
 
 const formatPrice = (price) => {
     return new Intl.NumberFormat('en-US', {
@@ -714,6 +706,11 @@ const goToSlide = (index) => {
     startSlider();
 };
 
+// Handle global search from navbar
+const handleGlobalSearch = (event) => {
+    searchQuery.value = event.detail;
+};
+
 onMounted(() => {
     loadStoredData();
     window.addEventListener('storage', handleStorageChange);
@@ -739,6 +736,12 @@ onUnmounted(() => {
     window.removeEventListener('products-updated', handleCustomEvent);
     window.removeEventListener('global-search', handleGlobalSearch);
     stopSlider();
+    
+    // Clear any pending timeout
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+        searchTimeout = null;
+    }
 });
 
 // Make functions available globally for navbar sync
@@ -856,13 +859,37 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                     </div>
                 </div>
 
-                <!-- Filters Bar -->
+                <!-- Filters Bar with Search Input -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-3 sm:p-4 md:p-5 mb-6 sm:mb-8 md:mb-10 w-full">
                     <div class="flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-6 items-stretch lg:items-center justify-between">
+                        <!-- Search Input -->
+                        <div class="flex-1 min-w-[200px]">
+                            <div class="relative">
+                                <input
+                                    v-model="searchQuery"
+                                    type="text"
+                                    placeholder="Search products by name, brand or category..."
+                                    class="w-full px-4 py-2.5 pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                />
+                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                                <button
+                                    v-if="searchQuery"
+                                    @click="searchQuery = ''"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="flex flex-wrap gap-2 sm:gap-3">
                             <select
                                 v-model="selectedCategory"
-                                class="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
                             >
                                 <option value="">All Categories</option>
                                 <option
@@ -877,7 +904,7 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
 
                             <select
                                 v-model="priceRange"
-                                class="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
                             >
                                 <option value="all">All Prices</option>
                                 <option value="0-50">BDT 0 - 50</option>
@@ -889,7 +916,7 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
 
                             <select
                                 v-model="sortBy"
-                                class="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
                             >
                                 <option value="newest">Newest First</option>
                                 <option value="price-low">Price: Low to High</option>
@@ -899,7 +926,7 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                         </div>
 
                         <div class="flex gap-2 sm:gap-3 items-center justify-between lg:justify-end">
-                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                 Showing <span class="font-semibold text-blue-600 dark:text-blue-400">{{ allProducts.length }}</span> products
                             </div>
                             <button
@@ -1623,7 +1650,7 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                     </svg>
                     <h3 class="mt-2 sm:mt-3 md:mt-4 text-base sm:text-lg md:text-xl lg:text-2xl font-medium text-gray-900 dark:text-white">No products found</h3>
                     <p class="mt-1 sm:mt-2 text-xs sm:text-sm md:text-base text-gray-500 dark:text-gray-400">Try adjusting your search or filter to find what you're looking for.</p>
-                    <button @click="searchQuery = ''; selectedCategory = ''; priceRange = 'all'" class="mt-3 sm:mt-4 md:mt-5 px-4 sm:px-5 md:px-6 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-xs sm:text-sm md:text-base">
+                    <button @click="searchQuery = ''; selectedCategory = ''; priceRange = 'all'; sortBy = 'newest'" class="mt-3 sm:mt-4 md:mt-5 px-4 sm:px-5 md:px-6 py-1.5 sm:py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-xs sm:text-sm md:text-base">
                         Clear Filters
                     </button>
                 </div>

@@ -26,18 +26,77 @@ class ProductController extends Controller
             $featuredPage = $request->input('featured_page', 1);
             $perPage = 15;
             
-            $allProducts = Product::with([
+            // Get filter parameters
+            $searchQuery = $request->input('search', '');
+            $selectedCategory = $request->input('category', '');
+            $priceRange = $request->input('price_range', 'all');
+            $sortBy = $request->input('sort_by', 'newest');
+            
+            // Build base query with relationships
+            $query = Product::with([
                 'images' => function($query) {
                     $query->orderBy('is_main', 'desc')->orderBy('order', 'asc');
                 },
                 'variants',
                 'categoryInfo',
                 'brandInfo'
-            ])->latest()->get();
+            ]);
             
-            // Get all categories with hierarchy for dropdown
-            $allCategories = Category::where('status', 'active')->orderBy('name')->get();
-            $categoryTree = $this->buildCategoryTree($allCategories);
+            // Apply search filter
+            if (!empty($searchQuery)) {
+                $query->where(function($q) use ($searchQuery) {
+                    $q->where('product_name', 'like', '%' . $searchQuery . '%')
+                      ->orWhereHas('brandInfo', function($brandQuery) use ($searchQuery) {
+                          $brandQuery->where('name', 'like', '%' . $searchQuery . '%');
+                      })
+                      ->orWhereHas('categoryInfo', function($categoryQuery) use ($searchQuery) {
+                          $categoryQuery->where('name', 'like', '%' . $searchQuery . '%');
+                      });
+                });
+            }
+            
+            // Apply category filter
+            if (!empty($selectedCategory)) {
+                $query->whereHas('categoryInfo', function($q) use ($selectedCategory) {
+                    $q->where('name', $selectedCategory);
+                });
+            }
+            
+            // Apply price range filter
+            if ($priceRange !== 'all') {
+                $priceParts = explode('-', $priceRange);
+                if (count($priceParts) === 2) {
+                    $minPrice = (float) $priceParts[0];
+                    $maxPrice = (float) $priceParts[1];
+                    $query->where(function($q) use ($minPrice, $maxPrice) {
+                        $q->whereBetween('final_price', [$minPrice, $maxPrice])
+                          ->orWhere(function($subQ) use ($minPrice, $maxPrice) {
+                              $subQ->where('discount_percent', 0)
+                                   ->whereBetween('price', [$minPrice, $maxPrice]);
+                          });
+                    });
+                }
+            }
+            
+            // Apply sorting
+            switch ($sortBy) {
+                case 'price-low':
+                    $query->orderBy('final_price', 'asc');
+                    break;
+                case 'price-high':
+                    $query->orderBy('final_price', 'desc');
+                    break;
+                case 'name':
+                    $query->orderBy('product_name', 'asc');
+                    break;
+                case 'newest':
+                default:
+                    $query->orderBy('created_at', 'desc');
+                    break;
+            }
+            
+            // Get all products with filters applied
+            $allProducts = $query->get();
             
             // Process each product to add computed fields
             $processedProducts = $allProducts->map(function($product) {
@@ -119,6 +178,10 @@ class ProductController extends Controller
             // Featured Products Pagination
             $featuredPaginated = $this->paginateCollection($featuredProducts, $perPage, $featuredPage, 'featured_page');
 
+            // Get all categories with hierarchy for dropdown
+            $allCategories = Category::where('status', 'active')->orderBy('name')->get();
+            $categoryTree = $this->buildCategoryTree($allCategories);
+
             // Debug logging
             Log::info('Product categorization:', [
                 'total_products' => $processedProducts->count(),
@@ -126,6 +189,12 @@ class ProductController extends Controller
                 'new_arrival' => $newArrivalProducts->count(),
                 'best_seller' => $bestSellerProducts->count(),
                 'featured' => $featuredProducts->count(),
+                'filters' => [
+                    'search' => $searchQuery,
+                    'category' => $selectedCategory,
+                    'price_range' => $priceRange,
+                    'sort_by' => $sortBy
+                ]
             ]);
             
             return Inertia::render('Welcome', [
@@ -139,6 +208,12 @@ class ProductController extends Controller
                 'regularProducts' => $featuredPaginated['data'],
                 'featuredPagination' => $featuredPaginated['pagination'],
                 'categories' => $categoryTree,
+                'filters' => [
+                    'search' => $searchQuery,
+                    'category' => $selectedCategory,
+                    'price_range' => $priceRange,
+                    'sort_by' => $sortBy
+                ],
                 'canLogin' => true,
                 'canRegister' => true,
                 'laravelVersion' => app()->version(),
@@ -159,6 +234,12 @@ class ProductController extends Controller
                 'regularProducts' => [],
                 'featuredPagination' => null,
                 'categories' => [],
+                'filters' => [
+                    'search' => '',
+                    'category' => '',
+                    'price_range' => 'all',
+                    'sort_by' => 'newest'
+                ],
                 'error' => $e->getMessage(),
                 'canLogin' => true,
                 'canRegister' => true,
