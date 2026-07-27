@@ -225,10 +225,10 @@ window.removeFromCompare = removeFromCompare;
                                 
                                 <button 
                                     @click="clearAllCompare"
-                                    class="group relative px-4 xs:px-5 sm:px-6 py-2 xs:py-2.5 sm:py-3 bg-white/20 backdrop-blur-md hover:bg-white/30 text-white font-semibold rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-2xl border border-white/30 overflow-hidden"
+                                    class="group relative px-3 xs:px-3.5 sm:px-4 py-2 xs:py-2.5 sm:py-3 bg-white/20 backdrop-blur-md hover:bg-white/30 text-white font-semibold rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-2xl border border-white/30 overflow-hidden text-sm"
                                 >
                                     <span class="absolute inset-0 bg-gradient-to-r from-white/20 to-white/10 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-700 ease-in-out"></span>
-                                    <span class="relative z-10 flex items-center gap-2">
+                                    <span class="relative z-10 flex items-center gap-1.5 xs:gap-2">
                                         <svg class="w-4 h-4 xs:w-5 xs:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
@@ -240,10 +240,10 @@ window.removeFromCompare = removeFromCompare;
                                 <Link 
                                     v-if="compareItems.length < 4"
                                     href="/"
-                                    class="group relative px-4 xs:px-5 sm:px-6 py-2 xs:py-2.5 sm:py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-2xl border border-white/30 overflow-hidden shadow-lg"
+                                    class="group relative px-3 xs:px-3.5 sm:px-4 py-2 xs:py-2.5 sm:py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-2xl border border-white/30 overflow-hidden shadow-lg text-sm"
                                 >
                                     <span class="absolute inset-0 bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-700 ease-in-out"></span>
-                                    <span class="relative z-10 flex items-center gap-2">
+                                    <span class="relative z-10 flex items-center gap-1.5 xs:gap-2">
                                         <svg class="w-4 h-4 xs:w-5 xs:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                                         </svg>
