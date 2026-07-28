@@ -127,6 +127,31 @@ const formatDate = (date) => {
     });
 };
 
+// Get product names from items JSON
+const getProductNames = (items) => {
+    if (!items) return 'N/A';
+    try {
+        const parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
+        if (Array.isArray(parsedItems) && parsedItems.length > 0) {
+            return parsedItems.map(item => item.product_name || 'Product').join(', ');
+        }
+        return 'N/A';
+    } catch (e) {
+        return 'N/A';
+    }
+};
+
+// Get product count from items
+const getProductCount = (items) => {
+    if (!items) return 0;
+    try {
+        const parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
+        return Array.isArray(parsedItems) ? parsedItems.length : 0;
+    } catch (e) {
+        return 0;
+    }
+};
+
 // Get status badge color
 const getStatusBadge = (status) => {
     const statusMap = {
@@ -778,8 +803,7 @@ const restoreOrder = () => {
                                         orderStatusStats.processing || 0 }}</span>
                                 </div>
                             </div>
-                            <div
-                                class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
+                            <div                                class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
                                 <div class="flex items-center justify-between gap-1">
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-purple-800 dark:text-purple-300 truncate">Shipped</span>
@@ -923,8 +947,12 @@ const restoreOrder = () => {
                                 <div class="min-w-0">
                                     <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{
                                         formatCurrency(order.total) }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ order.total_items || 0 }}
-                                        items
+                                    <div class="text-xs text-gray-500 dark:text-gray-400 truncate" 
+                                         :title="getProductNames(order.items)">
+                                        {{ getProductNames(order.items) }}
+                                    </div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                                        {{ getProductCount(order.items) }} product(s)
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0">
@@ -1013,7 +1041,7 @@ const restoreOrder = () => {
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden lg:table-cell">
-                                        Items
+                                        Products
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden xl:table-cell">
@@ -1079,10 +1107,14 @@ const restoreOrder = () => {
                                             {{
                                             formatCurrency(order.shipping) }}</div>
                                     </td>
-                                    <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden lg:table-cell">
-                                        <div class="text-xs sm:text-sm text-gray-900 dark:text-white">{{
-                                            order.total_items || 0
-                                            }} items</div>
+                                    <td class="px-3 py-2 lg:px-6 lg:py-4 hidden lg:table-cell">
+                                        <div class="text-xs sm:text-sm text-gray-900 dark:text-white truncate max-w-[200px]" 
+                                             :title="getProductNames(order.items)">
+                                            {{ getProductNames(order.items) }}
+                                        </div>
+                                        <div class="text-[10px] text-gray-500 dark:text-gray-400">
+                                            {{ getProductCount(order.items) }} product(s)
+                                        </div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden xl:table-cell">
                                         <select @change="updatePaymentStatus(order, $event.target.value)"
@@ -1144,6 +1176,10 @@ const restoreOrder = () => {
                                             <button @click="openEditModal(order)"
                                                 class="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 mr-1 sm:mr-2">
                                                 Edit
+                                            </button>
+                                            <button @click="openDeleteModal(order)"
+                                                class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300">
+                                                Delete
                                             </button>
                                         </template>
                                         <template v-else>
@@ -1249,6 +1285,33 @@ const restoreOrder = () => {
                                     {{ selectedOrder?.order_status?.charAt(0).toUpperCase() +
                                     selectedOrder?.order_status?.slice(1) }}
                                 </span>
+                            </div>
+                        </div>
+
+                        <!-- Products Section -->
+                        <div class="border-t border-gray-200 dark:border-gray-700 pt-3 sm:pt-4">
+                            <h4 class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Products</h4>
+                            <div class="space-y-2">
+                                <div v-if="selectedOrder?.items">
+                                    <div v-for="(item, index) in (typeof selectedOrder.items === 'string' ? JSON.parse(selectedOrder.items) : selectedOrder.items)" 
+                                         :key="index"
+                                        class="flex items-center justify-between py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                                        <div class="flex-1 min-w-0 pr-2">
+                                            <p class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
+                                                {{ item.product_name || 'Product' }}
+                                            </p>
+                                            <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
+                                                {{ item.quantity || 0 }} × {{ formatCurrency(item.price || 0) }}
+                                            </p>
+                                        </div>
+                                        <div class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white shrink-0">
+                                            {{ formatCurrency((item.price || 0) * (item.quantity || 0)) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-else>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">No products found in this order</p>
+                                </div>
                             </div>
                         </div>
 
