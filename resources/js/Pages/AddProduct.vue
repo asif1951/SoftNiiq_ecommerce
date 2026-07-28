@@ -463,9 +463,66 @@ const showToastMessage = (message, type = 'success') => {
     }, 4000)
 }
 
+// Compress image with quality preservation
+const compressImage = async (file) => {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target.result;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+                const MAX_WIDTH = 800;
+                const MAX_HEIGHT = 800;
+                
+                // Only resize if image is larger than max dimensions
+                if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+                    if (width > height) {
+                        height = Math.round(height * MAX_WIDTH / width);
+                        width = MAX_WIDTH;
+                    } else {
+                        width = Math.round(width * MAX_HEIGHT / height);
+                        height = MAX_HEIGHT;
+                    }
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                
+                // High quality rendering
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // Use high quality (95%) to preserve image quality
+                const quality = 0.95;
+                const mimeType = 'image/webp';
+                
+                canvas.toBlob((blob) => {
+                    const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), {
+                        type: 'image/webp',
+                        lastModified: Date.now()
+                    });
+                    
+                    resolve(compressedFile);
+                }, mimeType, quality);
+            };
+        };
+    });
+};
+
 const handleImages = async (event) => {
     const files = Array.from(event.target.files)
-    for (const file of files) {
+    
+    // Compress images while preserving quality
+    const compressPromises = files.map(file => compressImage(file))
+    const compressedFiles = await Promise.all(compressPromises)
+    
+    for (const file of compressedFiles) {
         const previewUrl = URL.createObjectURL(file)
         previews.value.push(previewUrl)
         imageFiles.value.push(file)
@@ -881,6 +938,7 @@ if (typeof window !== 'undefined') {
                                         :src="product.image_url"
                                         :alt="product.product_name"
                                         class="w-14 h-14 object-cover rounded"
+                                        loading="lazy"
                                     />
                                     <div v-else class="w-14 h-14 bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center flex-shrink-0">
                                         <svg class="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -963,6 +1021,7 @@ if (typeof window !== 'undefined') {
                                             :src="product.image_url"
                                             :alt="product.product_name"
                                             class="w-8 h-8 sm:w-10 sm:h-10 object-cover rounded"
+                                            loading="lazy"
                                         />
                                         <div v-else class="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-center">
                                             <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1175,13 +1234,14 @@ if (typeof window !== 'undefined') {
                                             </div>
                                         </div>
 
-                                        <!-- Images -->
+                                        <!-- Images with Quality Preservation Info -->
                                         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-2 sm:p-3 md:p-4 lg:p-5">
                                             <h2 class="text-xs sm:text-sm md:text-base font-medium text-gray-800 dark:text-white mb-1.5 sm:mb-2 md:mb-3 flex items-center gap-2">
                                                 <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                                 </svg>
                                                 Product Images
+                                                <span class="text-[10px] text-green-600 dark:text-green-400 ml-1">✨ Optimized (High Quality)</span>
                                             </h2>
 
                                             <!-- Existing Images -->
@@ -1189,7 +1249,7 @@ if (typeof window !== 'undefined') {
                                                 <label class="block text-[10px] sm:text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 sm:mb-1.5">Existing Images</label>
                                                 <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 sm:gap-2">
                                                     <div v-for="(image, index) in existingImages" :key="image.id" class="relative group">
-                                                        <img :src="image.path" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainExistingImage(index)" />
+                                                        <img :src="image.path" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainExistingImage(index)" loading="lazy" />
                                                         <span v-if="index === 0" class="absolute top-0.5 left-0.5 bg-green-500 text-white text-[6px] sm:text-[8px] px-1 py-0.5 rounded">Main</span>
                                                         <button type="button" @click="removeExistingImage(index)" class="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-red-500 text-white rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 text-[8px] flex items-center justify-center hover:bg-red-600">✕</button>
                                                     </div>
@@ -1199,13 +1259,18 @@ if (typeof window !== 'undefined') {
                                             <!-- New Images Upload -->
                                             <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-2 sm:p-3 md:p-4 text-center hover:border-indigo-500 dark:hover:border-indigo-400 transition-colors">
                                                 <input type="file" multiple accept="image/*" @change="handleImages" class="mx-auto text-[10px] sm:text-sm w-full text-gray-700 dark:text-gray-300" />
-                                                <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5 sm:mt-1">Upload JPG, PNG or WEBP (Max 5MB)</p>
+                                                <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5 sm:mt-1">
+                                                    📸 Upload JPG, PNG or WEBP 
+                                                    <span class="text-green-600 dark:text-green-400">• Auto-optimized to WebP</span>
+                                                    <span class="text-blue-600 dark:text-blue-400">• High quality (95%)</span>
+                                                    <span class="text-purple-600 dark:text-purple-400">• Smart resizing</span>
+                                                </p>
                                             </div>
 
                                             <!-- New Image Previews -->
                                             <div v-if="previews.length" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 sm:gap-2 mt-2 sm:mt-3">
                                                 <div v-for="(image, index) in previews" :key="'new-' + index" class="relative group">
-                                                    <img :src="image" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainImage(index)" />
+                                                    <img :src="image" class="h-12 sm:h-16 w-full object-cover rounded-lg cursor-pointer hover:opacity-90 transition" @click="setMainImage(index)" loading="lazy" />
                                                     <span v-if="index === 0 && existingImages.length === 0" class="absolute top-0.5 left-0.5 bg-green-500 text-white text-[6px] sm:text-[8px] px-1 py-0.5 rounded">Main</span>
                                                     <button type="button" @click="removeImage(index)" class="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-red-500 text-white rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 text-[8px] flex items-center justify-center hover:bg-red-600">✕</button>
                                                 </div>
@@ -1348,7 +1413,7 @@ if (typeof window !== 'undefined') {
                                                                  :key="brand.id"
                                                                  @click="selectBrand(brand)"
                                                                  class="px-2 sm:px-3 py-1 sm:py-1.5 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 cursor-pointer text-xs sm:text-sm text-gray-900 dark:text-white flex items-center gap-1.5">
-                                                                <img v-if="brand.logo" :src="'/storage/brands/' + brand.logo" class="w-4 h-4 sm:w-5 sm:h-5 object-cover rounded" />
+                                                                <img v-if="brand.logo" :src="'/storage/brands/' + brand.logo" class="w-4 h-4 sm:w-5 sm:h-5 object-cover rounded" loading="lazy" />
                                                                 <span>{{ brand.name }}</span>
                                                             </div>
                                                         </div>
