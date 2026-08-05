@@ -1,10 +1,44 @@
 <script setup>
 import { ref, onMounted, computed, watch, onUnmounted } from 'vue';
-import { usePage, router } from '@inertiajs/vue3';
+import { usePage, router, Head } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
-// Props from server
+// Get page instance for general settings
 const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
+// Props from server
 const users = ref(page.props.users?.data || []);
 const pagination = ref(page.props.users || {
     current_page: 1,
@@ -166,6 +200,7 @@ const showToast = (message, type = 'success') => {
 // Check for flash messages
 onMounted(() => {
     checkResponsive();
+    updateFavicon(); // Update favicon on mount
     window.addEventListener('resize', checkResponsive);
 
     if (page.props.flash?.success) {
@@ -181,6 +216,11 @@ onMounted(() => {
     if (urlParams.get('role')) filters.value.role = urlParams.get('role');
     if (urlParams.get('sort_by')) filters.value.sort_by = urlParams.get('sort_by');
     if (urlParams.get('sort_direction')) filters.value.sort_direction = urlParams.get('sort_direction');
+});
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon();
 });
 
 onUnmounted(() => {
@@ -359,6 +399,8 @@ const getSortIcon = (column) => {
 </script>
 
 <template>
+    <Head :title="'User Management | ' + storeName" />
+
     <AuthenticatedLayout>
         <template #header>
             <div

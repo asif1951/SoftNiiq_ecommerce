@@ -1,7 +1,10 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+
+// Get the page instance for reactive data
+const page = usePage();
 
 const props = defineProps({
     canLogin: {
@@ -19,6 +22,67 @@ const props = defineProps({
         required: true,
     },
 });
+
+// ========== ব্যাকএন্ড থেকে সব ডাটা ==========
+const storeLogo = computed(() => {
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.storeName || 'SoftNiiq';
+});
+
+const storeAddress = computed(() => {
+    return page.props.storeAddress || 'Sylhet';
+});
+
+const storeCountry = computed(() => {
+    return page.props.storeCountry || 'Bangladesh';
+});
+
+const storePhone = computed(() => {
+    return page.props.storePhone || '+880 1319-513026';
+});
+
+const storeEmail = computed(() => {
+    return page.props.storeEmail || 'support@softniiq.com';
+});
+
+// ========== সোশ্যাল লিংক (ব্যাকএন্ড থেকে) ==========
+const socialLinks = computed(() => {
+    return page.props.socialLinks || [];
+});
+
+// ========== Active সোশ্যাল লিংক (ফিল্টার করা) ==========
+const activeSocialLinks = computed(() => {
+    const links = socialLinks.value || [];
+    return links.filter(link => link && link.is_active && link.url);
+});
+
+// ========== সোশ্যাল আইকন ফাংশন ==========
+const getSocialIcon = (platform) => {
+    if (!platform) return '';
+    const icons = {
+        'facebook': 'M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.99h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z',
+        'youtube': 'M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.937 4.937 0 004.604 3.417 9.868 9.868 0 01-6.102 2.104c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 0021.647-4.506 13.944 13.944 0 001.952-5.143c.95-3.45 1.477-6.95 1.477-10.632 0-.688-.021-1.372-.063-2.052A9.935 9.935 0 0024 4.59z',
+        'instagram': 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z',
+        'linkedin': 'M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.393.165-1.47-.681-2.389-2.818-2.389-4.537 0-3.692 2.684-7.083 7.736-7.083 4.061 0 7.217 2.891 7.217 6.757 0 4.033-2.537 7.281-6.061 7.281-1.183 0-2.295-.617-2.675-1.349 0 0-.584 2.223-.727 2.768-.264 1.014-.976 2.283-1.456 3.057 1.094.333 2.257.517 3.468.517 6.62 0 11.988-5.367 11.988-11.987C24 5.369 18.623 0 12.017 0z',
+        'twitter': 'M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.937 4.937 0 004.604 3.417 9.868 9.868 0 01-6.102 2.104c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 0021.647-4.506 13.944 13.944 0 001.952-5.143c.95-3.45 1.477-6.95 1.477-10.632 0-.688-.021-1.372-.063-2.052A9.935 9.935 0 0024 4.59z',
+    };
+    return icons[platform.toLowerCase()] || icons['facebook'];
+};
+
+const getSocialLabel = (platform) => {
+    if (!platform) return 'Social';
+    const labels = {
+        'facebook': 'Facebook',
+        'youtube': 'YouTube',
+        'instagram': 'Instagram',
+        'linkedin': 'LinkedIn',
+        'twitter': 'Twitter',
+    };
+    return labels[platform.toLowerCase()] || platform;
+};
 
 // Form state
 const form = ref({
@@ -54,7 +118,7 @@ const submitForm = () => {
         :laravel-version="laravelVersion"
         :php-version="phpVersion"
     >
-        <Head title="Contact Us | SoftNiiq E-commerce" />
+        <Head :title="'Contact Us | ' + storeName" />
 
         <div class="bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 min-h-screen w-full">
             <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10 xl:py-12">
@@ -108,7 +172,7 @@ const submitForm = () => {
                                 </h2>
                             </div>
                             <div class="p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 md:space-y-6">
-                                <!-- Address -->
+                                <!-- Address - ব্যাকএন্ড থেকে -->
                                 <div class="flex items-start gap-3 sm:gap-4 group hover:translate-x-1 transition-transform duration-300">
                                     <div class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-colors duration-300">
                                         <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -118,11 +182,11 @@ const submitForm = () => {
                                     </div>
                                     <div>
                                         <h4 class="text-[8px] sm:text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Address</h4>
-                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">Sylhet, Bangladesh</p>
+                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">{{ storeAddress }}, {{ storeCountry }}</p>
                                     </div>
                                 </div>
 
-                                <!-- Phone -->
+                                <!-- Phone - ব্যাকএন্ড থেকে -->
                                 <div class="flex items-start gap-3 sm:gap-4 group hover:translate-x-1 transition-transform duration-300">
                                     <div class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-colors duration-300">
                                         <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -131,11 +195,11 @@ const submitForm = () => {
                                     </div>
                                     <div>
                                         <h4 class="text-[8px] sm:text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Phone</h4>
-                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">+880 1319-513026</p>
+                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">{{ storePhone }}</p>
                                     </div>
                                 </div>
 
-                                <!-- Email -->
+                                <!-- Email - ব্যাকএন্ড থেকে -->
                                 <div class="flex items-start gap-3 sm:gap-4 group hover:translate-x-1 transition-transform duration-300">
                                     <div class="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl sm:rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-colors duration-300">
                                         <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -144,7 +208,7 @@ const submitForm = () => {
                                     </div>
                                     <div>
                                         <h4 class="text-[8px] sm:text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</h4>
-                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">support@softniiq.com</p>
+                                        <p class="text-[10px] sm:text-xs md:text-sm font-medium text-gray-800 dark:text-gray-200">{{ storeEmail }}</p>
                                     </div>
                                 </div>
 
@@ -163,7 +227,7 @@ const submitForm = () => {
                             </div>
                         </div>
 
-                        <!-- Social Links Card -->
+                        <!-- Social Links Card - ব্যাকএন্ড থেকে -->
                         <div class="bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100 dark:border-gray-700">
                             <div class="px-4 sm:px-6 md:px-7 py-3 sm:py-4 md:py-5">
                                 <h4 class="text-[10px] sm:text-xs md:text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 sm:mb-4 flex items-center gap-2">
@@ -173,31 +237,22 @@ const submitForm = () => {
                                     Connect With Us
                                 </h4>
                                 <div class="flex gap-2 sm:gap-3 md:gap-4 flex-wrap">
-                                    <a href="#" class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-blue-600 dark:hover:bg-blue-600 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-blue-500/25">
+                                    <a 
+                                        v-for="link in activeSocialLinks" 
+                                        :key="link.id"
+                                        :href="link.url" 
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-blue-600 dark:hover:bg-blue-600 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-blue-500/25"
+                                        :title="getSocialLabel(link.platform)"
+                                    >
                                         <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.99h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/>
+                                            <path :d="getSocialIcon(link.platform)" />
                                         </svg>
                                     </a>
-                                    <a href="#" class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-blue-400 dark:hover:bg-blue-400 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-blue-400/25">
-                                        <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.937 4.937 0 004.604 3.417 9.868 9.868 0 01-6.102 2.104c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 0021.647-4.506 13.944 13.944 0 001.952-5.143c.95-3.45 1.477-6.95 1.477-10.632 0-.688-.021-1.372-.063-2.052A9.935 9.935 0 0024 4.59z"/>
-                                        </svg>
-                                    </a>
-                                    <a href="#" class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-pink-600 dark:hover:bg-pink-600 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-pink-500/25">
-                                        <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.393.165-1.47-.681-2.389-2.818-2.389-4.537 0-3.692 2.684-7.083 7.736-7.083 4.061 0 7.217 2.891 7.217 6.757 0 4.033-2.537 7.281-6.061 7.281-1.183 0-2.295-.617-2.675-1.349 0 0-.584 2.223-.727 2.768-.264 1.014-.976 2.283-1.456 3.057 1.094.333 2.257.517 3.468.517 6.62 0 11.988-5.367 11.988-11.987C24 5.369 18.623 0 12.017 0z"/>
-                                        </svg>
-                                    </a>
-                                    <a href="#" class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-blue-700 dark:hover:bg-blue-700 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-blue-700/25">
-                                        <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                                        </svg>
-                                    </a>
-                                    <a href="#" class="group relative w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-red-600 dark:hover:bg-red-600 transition-all duration-300 transform hover:scale-110 hover:shadow-lg hover:shadow-red-500/25">
-                                        <svg class="w-4 h-4 sm:w-4 sm:h-4 md:w-5 md:h-5 text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                                        </svg>
-                                    </a>
+                                </div>
+                                <div v-if="activeSocialLinks.length === 0" class="text-gray-400 dark:text-gray-500 text-xs">
+                                    No social links available
                                 </div>
                             </div>
                         </div>

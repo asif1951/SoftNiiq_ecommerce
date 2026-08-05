@@ -1,7 +1,9 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head, router, Link } from '@inertiajs/vue3';
+import { Head, router, Link, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+
+const page = usePage();
 
 const props = defineProps({
     canLogin: {
@@ -18,6 +20,24 @@ const props = defineProps({
         type: String,
         required: true,
     },
+});
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
 });
 
 // Compare items state
@@ -136,6 +156,20 @@ const getCompareCount = computed(() => {
     return compareItems.value.length;
 });
 
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
 // Handle storage events
 const handleStorageChange = () => {
     loadCompareData();
@@ -143,8 +177,15 @@ const handleStorageChange = () => {
 
 onMounted(() => {
     loadCompareData();
+    updateFavicon(); // Update favicon on mount
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('compare-updated', handleStorageChange);
+});
+
+// Watch for logo changes
+import { watch } from 'vue';
+watch(storeLogo, () => {
+    updateFavicon();
 });
 
 onUnmounted(() => {
@@ -164,7 +205,7 @@ window.removeFromCompare = removeFromCompare;
         :php-version="phpVersion"
         :compare-count="getCompareCount"
     >
-        <Head title="Compare Products | SoftNiiq E-commerce" />
+        <Head :title="'Compare Products | ' + storeName" />
 
         <div class="min-h-screen w-full bg-gradient-to-br from-slate-50 via-white to-purple-50/50 dark:from-gray-900 dark:via-gray-900 dark:to-purple-950/30">
             <div class="w-full px-3 xs:px-4 sm:px-5 md:px-7 lg:px-9 xl:px-11 2xl:px-14 py-4 xs:py-5 sm:py-7 md:py-9 lg:py-11">

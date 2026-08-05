@@ -3,8 +3,21 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { computed } from 'vue';
+
+// Get the page instance for reactive data
+const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.storeName || 'SoftNiiq';
+});
 
 const form = useForm({
     name: '',
@@ -22,7 +35,7 @@ const submit = () => {
 
 <template>
     <AppLayout>
-        <Head title="Register | SoftNiiq E-commerce" />
+        <Head :title="'Register | ' + storeName" />
 
         <div class="min-h-screen flex items-center justify-center py-4 px-3 sm:py-6 sm:px-4 lg:py-8 lg:px-6 relative overflow-hidden bg-gradient-to-br from-[#f5f3ff] via-white to-[#ede9fe]">
             <!-- Animated Background - Responsive -->
@@ -50,14 +63,16 @@ const submit = () => {
                     <div class="relative z-10 text-center">
                         <div class="mb-6 xl:mb-8">
                             <div class="w-24 h-24 xl:w-32 xl:h-32 mx-auto bg-white/20 rounded-2xl backdrop-blur-sm flex items-center justify-center shadow-2xl border border-white/30">
+                                <!-- ========== লোগো ব্যাকএন্ড থেকে ========== -->
                                 <img 
-                                    src="/logo.jpeg" 
-                                    alt="SoftNiiq Logo" 
+                                    :src="storeLogo" 
+                                    :alt="storeName" 
                                     class="w-18 h-18 xl:w-24 xl:h-24 rounded-full object-cover"
                                 />
                             </div>
                         </div>
-                        <h1 class="text-3xl xl:text-4xl font-bold text-white mb-3 xl:mb-4">Join SoftNiiq</h1>
+                        <!-- ========== স্টোর নাম ব্যাকএন্ড থেকে ========== -->
+                        <h1 class="text-3xl xl:text-4xl font-bold text-white mb-3 xl:mb-4">Join {{ storeName }}</h1>
                         <p class="text-white/80 text-base xl:text-lg mb-4 xl:mb-6">Create your account and start your journey</p>
                         <div class="space-y-2 xl:space-y-3 w-full max-w-xs">
                             <div class="flex items-center gap-2 xl:gap-3 bg-white/10 backdrop-blur-sm rounded-xl px-3 xl:px-4 py-2 xl:py-3 border border-white/20">
@@ -91,14 +106,15 @@ const submit = () => {
                     <!-- Mobile Logo -->
                     <div class="lg:hidden text-center mb-6 sm:mb-8">
                         <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-[#6C3CE1] to-[#9B6BFF] rounded-2xl flex items-center justify-center shadow-xl">
+                            <!-- ========== মোবাইলে লোগো ব্যাকএন্ড থেকে ========== -->
                             <img 
-                                src="/logo.jpeg" 
-                                alt="SoftNiiq Logo" 
+                                :src="storeLogo" 
+                                :alt="storeName" 
                                 class="w-12 h-12 sm:w-14 sm:h-14 rounded-full"
                             />
                         </div>
                         <h2 class="mt-3 sm:mt-4 text-xl sm:text-2xl font-bold text-gray-900">Create Account</h2>
-                        <p class="text-gray-500 text-xs sm:text-sm">Join SoftNiiq today</p>
+                        <p class="text-gray-500 text-xs sm:text-sm">Join {{ storeName }} today</p>
                     </div>
 
                     <!-- Registration Form -->

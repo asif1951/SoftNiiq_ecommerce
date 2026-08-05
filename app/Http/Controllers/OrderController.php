@@ -191,4 +191,40 @@ class OrderController extends Controller
         
         return redirect()->back()->with('success', 'Order removed from your view successfully!');
     }
+
+
+    public function confirmOrder($orderId)
+{
+    $order = Order::find($orderId);
+    $order->order_status = 'confirmed';
+    $order->save();
+
+    // Update product sales
+    $this->updateProductSales($order);
+
+    return redirect()->back()->with('success', 'Order confirmed!');
+}
+
+private function updateProductSales(Order $order)
+{
+    if (!$order->items) {
+        return;
+    }
+
+    $items = is_string($order->items) ? json_decode($order->items, true) : $order->items;
+    
+    foreach ($items as $item) {
+        $productId = $item['id'] ?? $item['product_id'] ?? null;
+        $quantity = $item['qty'] ?? $item['quantity'] ?? 1;
+        $price = $item['price'] ?? 0;
+
+        if ($productId) {
+            Product::where('id', $productId)
+                ->increment('sold_count', (int) $quantity);
+            
+            Product::where('id', $productId)
+                ->increment('revenue', (float) $price * (int) $quantity);
+        }
+    }
+}
 }

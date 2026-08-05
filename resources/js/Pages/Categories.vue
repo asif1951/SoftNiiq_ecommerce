@@ -1,10 +1,44 @@
 <script setup>
 import { ref, onMounted, watch, computed } from 'vue';
-import { usePage, router } from '@inertiajs/vue3';
+import { usePage, router, Head } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
-// Props from server
+// Get page instance for general settings
 const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
+// Props from server
 const categories = ref(page.props.categories?.data || []);
 const pagination = ref(page.props.categories || {
     current_page: 1,
@@ -408,6 +442,7 @@ const handleClickOutside = (event) => {
 };
 
 onMounted(() => {
+    updateFavicon(); // Update favicon on mount
     if (page.props.flash?.success) {
         showToast(page.props.flash.success, 'success');
     }
@@ -417,9 +452,16 @@ onMounted(() => {
 
     document.addEventListener('click', handleClickOutside);
 });
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon();
+});
 </script>
 
 <template>
+    <Head :title="'Category Management | ' + storeName" />
+
     <AuthenticatedLayout>
         <template #header>
             <div class="bg-gradient-to-r from-gray-900 via-purple-900 to-gray-900 dark:from-gray-950 dark:via-purple-950 dark:to-gray-950 -mt-6 -mx-4 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 shadow-xl">

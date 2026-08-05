@@ -19,7 +19,33 @@ const props = defineProps({
     products: {
         type: Array,
         default: () => []
+    },
+    paymentMethods: {
+        type: Array,
+        default: () => []
+    },
+    shippingSetting: {
+        type: Object,
+        default: () => ({})
     }
+});
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
 });
 
 const cartItems = ref([]);
@@ -41,23 +67,41 @@ const formData = ref({
     city: '',
     state: '',
     zipCode: '',
-    deliveryZone: 'inside',
+    deliveryZone: '',
     paymentMethod: 'cash_on_delivery',
     bkashTransactionId: '',
 });
 
-// Delivery charges
-const deliveryCharges = {
-    inside: 80,
-    outside: 120,
-};
+// Delivery charges from shipping settings
+const deliveryCharges = computed(() => ({
+    inside: Number(props.shippingSetting?.inside_city_charge ?? 0),
+    outside: Number(props.shippingSetting?.outside_city_charge ?? 0),
+}));
 
 // Bkash number
 const bkashNumber = '01319513025';
 
+// Check if free shipping is active
+const isFreeShipping = computed(() => {
+    return props.shippingSetting?.free_shipping_enabled &&
+        cartTotal.value >= Number(props.shippingSetting?.free_shipping_minimum_order ?? 0);
+});
+
 // Calculate shipping cost based on delivery zone
 const shippingCost = computed(() => {
-    return formData.value.deliveryZone === 'inside' ? deliveryCharges.inside : deliveryCharges.outside;
+    // Pickup
+    if (formData.value.deliveryZone === 'pickup') {
+        return 0;
+    }
+
+    // Free Shipping
+    if (isFreeShipping.value) {
+        return 0;
+    }
+
+    return formData.value.deliveryZone === 'inside'
+        ? deliveryCharges.value.inside
+        : deliveryCharges.value.outside;
 });
 
 // Calculate total with shipping (no tax)
@@ -67,14 +111,22 @@ const grandTotal = computed(() => {
 
 // Get delivery time based on zone
 const deliveryTime = computed(() => {
-    return formData.value.deliveryZone === 'inside' 
-        ? '🚚 Delivery within 1-2 days' 
-        : '🚚 Delivery within 3-5 days';
+    if (formData.value.deliveryZone === 'pickup') {
+        return '📦 Ready for pickup at store';
+    }
+    return formData.value.deliveryZone === 'inside'
+        ? `🚚 Delivery within ${props.shippingSetting?.inside_city_delivery_time} days`
+        : `🚚 Delivery within ${props.shippingSetting?.outside_city_delivery_time} days`;
 });
 
 // Get delivery zone label
 const deliveryZoneLabel = computed(() => {
-    return formData.value.deliveryZone === 'inside' ? 'Inside Sylhet' : 'Outside Sylhet';
+    if (formData.value.deliveryZone === 'pickup') {
+        return 'Store Pickup';
+    }
+    return formData.value.deliveryZone === 'inside'
+        ? props.shippingSetting?.inside_city_label
+        : props.shippingSetting?.outside_city_label;
 });
 
 // Check if Bkash is selected
@@ -111,6 +163,11 @@ onMounted(() => {
     // Auto-fill full name if user is logged in
     if (user.value?.name) {
         formData.value.fullName = user.value.name;
+    }
+
+    // Set default delivery zone from shipping settings
+    if (props.shippingSetting?.default_zone) {
+        formData.value.deliveryZone = props.shippingSetting.default_zone;
     }
 });
 
@@ -205,7 +262,7 @@ const closeModal = () => {
         :php-version="phpVersion"
         :products="products"
     >
-        <Head title="Checkout | SoftNiiq E-commerce" />
+        <Head :title="'Checkout | ' + storeName" />
 
         <div class="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 min-h-screen w-full">
             <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10">
@@ -240,8 +297,42 @@ const closeModal = () => {
                                 </h2>
                             </div>
                             <div class="p-4 sm:p-5 md:p-6">
+                                <!-- Free Shipping Banner -->
+                                <div
+                                    v-if="shippingSetting.free_shipping_enabled"
+                                    class="mb-4 rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/20 dark:border-green-800 p-4"
+                                >
+                                    <div class="font-semibold text-green-700 dark:text-green-300">
+                                        🚚 Free Shipping Available
+                                    </div>
+
+                                    <p class="text-sm text-green-600 dark:text-green-400 mt-1">
+                                        Minimum order: {{ formatPrice(shippingSetting.free_shipping_minimum_order) }}
+                                    </p>
+
+                                    <p
+                                        v-if="isFreeShipping"
+                                        class="mt-2 font-semibold text-green-700 dark:text-green-300"
+                                    >
+                                        🎉 Congratulations! Your order qualifies for FREE Shipping.
+                                    </p>
+
+                                    <p
+                                        v-else
+                                        class="mt-2 text-sm text-gray-600 dark:text-gray-400"
+                                    >
+                                        Add
+                                        <strong class="text-green-600 dark:text-green-400">
+                                            {{ formatPrice(shippingSetting.free_shipping_minimum_order - cartTotal) }}
+                                        </strong>
+                                        more to get Free Shipping.
+                                    </p>
+                                </div>
+
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                    <!-- Inside City Card -->
                                     <div 
+                                        v-if="shippingSetting.inside_city"
                                         @click="formData.deliveryZone = 'inside'"
                                         class="p-3 sm:p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:shadow-md"
                                         :class="formData.deliveryZone === 'inside' 
@@ -259,14 +350,16 @@ const closeModal = () => {
                                                 </div>
                                             </div>
                                             <div class="flex-1">
-                                                <h3 class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">📍 Inside Sylhet</h3>
-                                                <p class="text-xs sm:text-sm text-green-600 dark:text-green-400 mt-0.5">🚚 Delivery within 1-2 days</p>
-                                                <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 mt-0.5">Shipping: {{ formatPrice(deliveryCharges.inside) }}</p>
+                                                <h3 class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">📍 {{ shippingSetting.inside_city_label }}</h3>
+                                                <p class="text-xs sm:text-sm text-green-600 dark:text-green-400 mt-0.5">🚚 Delivery within {{ shippingSetting.inside_city_delivery_time }} days</p>
+                                                <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 mt-0.5">Shipping: {{ formatPrice(shippingSetting.inside_city_charge) }}</p>
                                             </div>
                                         </div>
                                     </div>
 
+                                    <!-- Outside City Card -->
                                     <div 
+                                        v-if="shippingSetting.outside_city"
                                         @click="formData.deliveryZone = 'outside'"
                                         class="p-3 sm:p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:shadow-md"
                                         :class="formData.deliveryZone === 'outside' 
@@ -284,9 +377,36 @@ const closeModal = () => {
                                                 </div>
                                             </div>
                                             <div class="flex-1">
-                                                <h3 class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">📍 Outside Sylhet</h3>
-                                                <p class="text-xs sm:text-sm text-blue-600 dark:text-blue-400 mt-0.5">🚚 Delivery within 3-5 days</p>
-                                                <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 mt-0.5">Shipping: {{ formatPrice(deliveryCharges.outside) }}</p>
+                                                <h3 class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">📍 {{ shippingSetting.outside_city_label }}</h3>
+                                                <p class="text-xs sm:text-sm text-blue-600 dark:text-blue-400 mt-0.5">🚚 Delivery within {{ shippingSetting.outside_city_delivery_time }} days</p>
+                                                <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 mt-0.5">Shipping: {{ formatPrice(shippingSetting.outside_city_charge) }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pickup Card (Optional) -->
+                                    <div 
+                                        v-if="shippingSetting.pickup"
+                                        @click="formData.deliveryZone = 'pickup'"
+                                        class="p-3 sm:p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:shadow-md"
+                                        :class="formData.deliveryZone === 'pickup' 
+                                            ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-900/10 shadow-md' 
+                                            : 'border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:bg-gray-50 dark:hover:bg-gray-700/50'"
+                                    >
+                                        <div class="flex items-start space-x-2 sm:space-x-3">
+                                            <div class="flex-shrink-0 mt-0.5">
+                                                <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-all duration-300"
+                                                    :class="formData.deliveryZone === 'pickup' 
+                                                        ? 'border-blue-500 bg-blue-500 shadow-md shadow-blue-500/30' 
+                                                        : 'border-gray-400'"
+                                                >
+                                                    <div v-if="formData.deliveryZone === 'pickup'" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white animate-pulse"></div>
+                                                </div>
+                                            </div>
+                                            <div class="flex-1">
+                                                <h3 class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">📦 Pickup</h3>
+                                                <p class="text-xs sm:text-sm text-purple-600 dark:text-purple-400 mt-0.5">Free pickup from store</p>
+                                                <p class="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 mt-0.5">Shipping: Free</p>
                                             </div>
                                         </div>
                                     </div>
@@ -537,7 +657,18 @@ const closeModal = () => {
                                     </div>
                                     <div class="flex justify-between text-sm sm:text-base">
                                         <span class="text-gray-600 dark:text-gray-400">Shipping</span>
-                                        <span class="text-gray-900 dark:text-white font-medium">{{ formatPrice(shippingCost) }}</span>
+                                        <span
+                                            v-if="isFreeShipping"
+                                            class="font-bold text-green-600 dark:text-green-400"
+                                        >
+                                            FREE 🎉
+                                        </span>
+                                        <span
+                                            v-else
+                                            class="text-gray-900 dark:text-white font-medium"
+                                        >
+                                            {{ formatPrice(shippingCost) }}
+                                        </span>
                                     </div>
                                     <div class="flex justify-between text-base sm:text-lg md:text-xl font-bold pt-2 border-t-2 border-gray-200 dark:border-gray-700">
                                         <span class="text-gray-900 dark:text-white">Total</span>

@@ -4,7 +4,7 @@ import { usePage, Link } from '@inertiajs/vue3';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
-import { useThemeStore } from '@/stores/theme'; // Add this import
+import { useThemeStore } from '@/stores/theme';
 
 // Get page props
 const page = usePage();
@@ -19,6 +19,12 @@ const sidebarOpen = ref(true);
 
 // Mobile drawer state (below lg: toggles hidden <-> visible overlay)
 const mobileSidebarOpen = ref(false);
+
+// Settings dropdown state
+const settingsOpen = ref(false);
+
+// Reports dropdown state
+const reportsOpen = ref(false);
 
 const closeMobileSidebar = () => {
     mobileSidebarOpen.value = false;
@@ -45,8 +51,83 @@ const menuItems = [
     { icon: '📂', name: 'Categories', route: 'categories', href: route('categories') },
     { icon: '🏷️', name: 'Brands', route: 'brands', href: route('brands') },
     { icon: '💰', name: 'Sales', route: 'sales', href: route('sales') },
-    { icon: '⚙️', name: 'Settings', route: 'settings', href: route('settings') },
-    { icon: '📊', name: 'Reports', route: 'reports', href: route('reports') },
+    { icon: '🖼️', name: 'Slider', route: 'slider', href: route('slider')  },
+    { 
+        icon: '⚙️', 
+        name: 'Settings', 
+        route: 'settings',
+        hasSubmenu: true,
+        submenu: [
+            { 
+                name: 'General Settings', 
+                route: 'settings.general', 
+                href: route('settings.general'),
+                icon: '🛠️'
+            },
+            { 
+                name: 'Shipping Settings', 
+                route: 'settings.shipping', 
+                href: route('settings.shipping'),
+                icon: '🚚'
+            },
+            { 
+                name: 'Social Links', 
+                route: 'settings.social', 
+                href: route('settings.social'),
+                icon: '🔗'
+            },
+        ]
+    },
+    { 
+        icon: '📊', 
+        name: 'Reports', 
+        route: 'reports',
+        hasSubmenu: true,
+        submenu: [
+            { 
+                name: 'Sales Report', 
+                route: 'reports.sales', 
+                href: route('reports.sales'),
+                icon: '📈'
+            },
+            { 
+                name: 'Order Report', 
+                route: 'reports.orders', 
+                href: route('reports.orders'),
+                icon: '📋'
+            },
+            { 
+                name: 'Product Report', 
+                route: 'reports.products', 
+                href: route('reports.products'),
+                icon: '📦'
+            },
+            { 
+                name: 'Inventory Report', 
+                route: 'reports.inventory', 
+                href: route('reports.inventory'),
+                icon: '📊'
+            },
+            { 
+                name: 'Customer Report', 
+                route: 'reports.customers', 
+                href: route('reports.customers'),
+                icon: '👥'
+            },
+            { 
+                name: 'Payment Report', 
+                route: 'reports.payments', 
+                href: route('reports.payments'),
+                icon: '💳'
+            },
+            { 
+                name: 'Shipping Report', 
+                route: 'reports.shipping', 
+                href: route('reports.shipping'),
+                icon: '🚚'
+            },
+        ]
+    },
 ];
 
 // Bottom menu items
@@ -63,41 +144,94 @@ onMounted(() => {
         user: user.value
     });
 });
+
+// Toggle settings dropdown
+const toggleSettings = () => {
+    if (!sidebarOpen.value) {
+        sidebarOpen.value = true;
+        setTimeout(() => {
+            settingsOpen.value = !settingsOpen.value;
+        }, 300);
+    } else {
+        settingsOpen.value = !settingsOpen.value;
+        // Close reports when opening settings
+        if (settingsOpen.value) {
+            reportsOpen.value = false;
+        }
+    }
+};
+
+// Toggle reports dropdown
+const toggleReports = () => {
+    if (!sidebarOpen.value) {
+        sidebarOpen.value = true;
+        setTimeout(() => {
+            reportsOpen.value = !reportsOpen.value;
+        }, 300);
+    } else {
+        reportsOpen.value = !reportsOpen.value;
+        // Close settings when opening reports
+        if (reportsOpen.value) {
+            settingsOpen.value = false;
+        }
+    }
+};
+
+// Check if any settings submenu route is active
+const isSettingsActive = computed(() => {
+    const currentRoute = route().current();
+    return currentRoute && (
+        currentRoute === 'settings.general' || 
+        currentRoute === 'settings.shipping' || 
+        currentRoute === 'settings.social'
+    );
+});
+
+// Check if any reports submenu route is active
+const isReportsActive = computed(() => {
+    const currentRoute = route().current();
+    return currentRoute && (
+        currentRoute === 'reports.sales' || 
+        currentRoute === 'reports.orders' || 
+        currentRoute === 'reports.products' || 
+        currentRoute === 'reports.inventory' || 
+        currentRoute === 'reports.customers' || 
+        currentRoute === 'reports.payments' || 
+        currentRoute === 'reports.shipping'
+    );
+});
 </script>
 
 <template>
     <div class="flex min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
 
-        <!-- Mobile backdrop - only below lg, only when drawer is open -->
+        <!-- Mobile backdrop -->
         <div v-if="!hideSidebar && mobileSidebarOpen" @click="closeMobileSidebar"
             class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden"></div>
 
         <!-- Sidebar -->
-        <!--
-            Mobile (below lg): fixed drawer, always full w-72, hidden off-screen via
-            -translate-x-full unless mobileSidebarOpen is true.
-            Desktop (lg+): always visible (translate-x-0), width toggles w-72/w-20
-            based on the sidebarOpen collapse state.
-        -->
         <aside v-if="!hideSidebar" :class="[
             sidebarOpen ? 'lg:w-72' : 'lg:w-20',
             'w-72',
             mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         ]"
-            class="bg-gradient-to-b from-gray-900 to-gray-800 text-white shadow-2xl transition-all duration-300 ease-in-out fixed h-full z-40 flex flex-col">
+            class="bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 text-white shadow-2xl transition-all duration-300 ease-in-out fixed h-full z-40 flex flex-col">
+            
             <!-- Sidebar Header -->
             <div class="flex items-center justify-between h-20 px-5 border-b border-gray-700/50 shrink-0">
                 <div v-if="sidebarOpen" class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
+                        <span class="text-xl">🚀</span>
+                    </div>
                     <div>
-                        <h1
-                            class="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                        <h1 class="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
                             AdminPanel
                         </h1>
                         <p class="text-xs text-gray-400">Ecommerce Management</p>
                     </div>
                 </div>
 
-                <!-- Mobile: close (X) button for the drawer -->
+                <!-- Mobile close button -->
                 <button @click="closeMobileSidebar" class="lg:hidden text-gray-400 hover:text-white transition">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
@@ -105,51 +239,136 @@ onMounted(() => {
                     </svg>
                 </button>
 
-                <!-- Desktop only: collapse/expand toggle -->
+                <!-- Desktop collapse toggle -->
                 <button @click="sidebarOpen = !sidebarOpen"
-                    class="hidden lg:inline-flex text-gray-400 hover:text-white transition-all duration-200 hover:scale-110">
-                    <svg v-if="sidebarOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="hidden lg:inline-flex p-2 rounded-lg hover:bg-white/10 transition-all duration-200 hover:scale-110">
+                    <svg v-if="sidebarOpen" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
                     </svg>
-                    <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg v-else class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
                     </svg>
                 </button>
             </div>
 
-            <!-- Scrollable content: main nav + bottom menu together, so nothing overlaps on short screens -->
-            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            <!-- Scrollable content -->
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4">
                 <!-- Sidebar Menu -->
-                <nav class="mt-6 px-4 space-y-1.5">
+                <nav class="space-y-1">
                     <template v-for="item in menuItems" :key="item.name">
-                        <Link :href="item.href" @click="closeMobileSidebar"
-                            class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group"
+                        <!-- Settings with Submenu -->
+                        <div v-if="item.hasSubmenu && item.name === 'Settings'" class="space-y-1">
+                            <button @click="toggleSettings"
+                                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group relative"
+                                :class="{ 'bg-white/10 shadow-lg': isSettingsActive || settingsOpen }">
+                                <span class="text-xl group-hover:scale-110 transition-transform">{{ item.icon }}</span>
+                                <span v-if="sidebarOpen" class="font-medium flex-1 text-left">{{ item.name }}</span>
+                                <span v-if="sidebarOpen" class="text-xs transition-all duration-300"
+                                    :class="{ 'rotate-180': settingsOpen, 'text-gray-400': !settingsOpen }">
+                                    ▼
+                                </span>
+                                <!-- Active indicator -->
+                                <div v-if="isSettingsActive" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-500 rounded-r-full"></div>
+                            </button>
+                            
+                            <!-- Submenu items with animation -->
+                            <div v-if="settingsOpen && sidebarOpen" 
+                                class="ml-6 space-y-1 overflow-hidden transition-all duration-300 ease-in-out">
+                                <Link v-for="subItem in item.submenu" :key="subItem.name"
+                                    :href="subItem.href" @click="closeMobileSidebar"
+                                    class="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-white/10 transition-all duration-200 text-sm group"
+                                    :class="{ 'bg-white/10 shadow-lg text-blue-400': route().current(subItem.route) }">
+                                    <span class="text-base">{{ subItem.icon }}</span>
+                                    <span>{{ subItem.name }}</span>
+                                    <div class="ml-auto opacity-0 group-hover:opacity-100 transition">
+                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </div>
+                                </Link>
+                            </div>
+                        </div>
+
+                        <!-- Reports with Submenu -->
+                        <div v-else-if="item.hasSubmenu && item.name === 'Reports'" class="space-y-1">
+                            <button @click="toggleReports"
+                                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group relative"
+                                :class="{ 'bg-white/10 shadow-lg': isReportsActive || reportsOpen }">
+                                <span class="text-xl group-hover:scale-110 transition-transform">{{ item.icon }}</span>
+                                <span v-if="sidebarOpen" class="font-medium flex-1 text-left">{{ item.name }}</span>
+                                <span v-if="sidebarOpen" class="text-xs transition-all duration-300"
+                                    :class="{ 'rotate-180': reportsOpen, 'text-gray-400': !reportsOpen }">
+                                    ▼
+                                </span>
+                                <!-- Active indicator -->
+                                <div v-if="isReportsActive" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-500 rounded-r-full"></div>
+                            </button>
+                            
+                            <!-- Submenu items with animation -->
+                            <div v-if="reportsOpen && sidebarOpen" 
+                                class="ml-6 space-y-1 overflow-hidden transition-all duration-300 ease-in-out">
+                                <Link v-for="subItem in item.submenu" :key="subItem.name"
+                                    :href="subItem.href" @click="closeMobileSidebar"
+                                    class="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-white/10 transition-all duration-200 text-sm group"
+                                    :class="{ 'bg-white/10 shadow-lg text-blue-400': route().current(subItem.route) }">
+                                    <span class="text-base">{{ subItem.icon }}</span>
+                                    <span>{{ subItem.name }}</span>
+                                    <div class="ml-auto opacity-0 group-hover:opacity-100 transition">
+                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </div>
+                                </Link>
+                            </div>
+                        </div>
+
+                        <!-- Regular menu items -->
+                        <Link v-else :href="item.href" @click="closeMobileSidebar"
+                            class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group relative"
                             :class="{ 'bg-white/10 shadow-lg': route().current(item.route) }">
                             <span class="text-xl group-hover:scale-110 transition-transform">{{ item.icon }}</span>
                             <span v-if="sidebarOpen" class="font-medium">{{ item.name }}</span>
                             <div v-if="sidebarOpen" class="ml-auto opacity-0 group-hover:opacity-100 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M9 5l7 7-7 7">
                                     </path>
                                 </svg>
                             </div>
+                            <!-- Active indicator -->
+                            <div v-if="route().current(item.route)" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-500 rounded-r-full"></div>
                         </Link>
                     </template>
                 </nav>
 
+                <!-- Divider -->
+                <div class="my-4 border-t border-gray-700/50"></div>
+
                 <!-- Bottom Menu -->
-                <div class="mt-6 mb-4 px-4 pt-4 border-t border-gray-700/50 space-y-1.5">
+                <nav class="space-y-1">
                     <template v-for="item in bottomMenuItems" :key="item.name">
                         <Link :href="item.href" @click="closeMobileSidebar"
                             class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-200 group"
                             :class="{ 'bg-white/10 shadow-lg': route().current(item.route) }">
-                            <span class="text-xl">{{ item.icon }}</span>
+                            <span class="text-xl group-hover:scale-110 transition-transform">{{ item.icon }}</span>
                             <span v-if="sidebarOpen" class="font-medium">{{ item.name }}</span>
                         </Link>
                     </template>
+                </nav>
+
+                <!-- User profile section at bottom -->
+                <div v-if="sidebarOpen" class="mt-4 p-4 rounded-xl bg-white/5 border border-gray-700/30">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                            {{ userInitial }}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold truncate">{{ user?.name || 'Guest' }}</p>
+                            <p class="text-xs text-gray-400 truncate">{{ user?.email || 'No email' }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </aside>
@@ -167,7 +386,7 @@ onMounted(() => {
 
                         <!-- Left Side -->
                         <div class="flex items-center gap-4">
-                            <!-- Mobile menu button: opens the drawer, desktop collapse lives in the sidebar itself -->
+                            <!-- Mobile menu button -->
                             <button v-if="!hideSidebar" @click="mobileSidebarOpen = !mobileSidebarOpen"
                                 class="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition">
                                 <svg class="w-6 h-6 dark:text-white" fill="none" stroke="currentColor"
@@ -198,14 +417,11 @@ onMounted(() => {
                             <button @click="toggleDarkMode"
                                 class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300 text-gray-600 dark:text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400"
                                 :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
-                                <!-- Sun Icon (shown in dark mode) -->
                                 <svg v-if="isDark" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                                 </svg>
-
-                                <!-- Moon Icon (shown in light mode) -->
                                 <svg v-else xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -231,14 +447,13 @@ onMounted(() => {
                                     <button
                                         class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition group">
                                         <div
-                                            class="w-9 h-9 rounded-full bg-gradient-to-r from-red-500 to-red-600 text-white flex items-center justify-center font-semibold shadow-md">
+                                            class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 text-white flex items-center justify-center font-semibold shadow-md">
                                             {{ userInitial }}
                                         </div>
                                         <div class="hidden md:block text-left">
                                             <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{
                                                 user?.name || 'Guest' }}</p>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ user?.email || `No
-                                                email` }}</p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ user?.email || 'No email' }}</p>
                                         </div>
                                         <svg class="hidden md:block w-4 h-4 text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300"
                                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -256,7 +471,6 @@ onMounted(() => {
                                             }}</p>
                                     </div>
 
-                                    <!-- Profile Link -->
                                     <DropdownLink :href="route('profile.edit')" class="flex items-center gap-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -266,7 +480,6 @@ onMounted(() => {
                                         Profile
                                     </DropdownLink>
 
-                                    <!-- Logout Link -->
                                     <DropdownLink :href="route('logout')" method="post" as="button"
                                         class="flex items-center gap-2 text-red-600">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -329,5 +542,20 @@ onMounted(() => {
 /* Glass morphism effect */
 .backdrop-blur-md {
     backdrop-filter: blur(12px);
+}
+
+/* Settings submenu animation */
+.overflow-hidden {
+    overflow: hidden;
+}
+
+/* Active indicator pulse animation */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.bg-blue-500 {
+    animation: pulse 2s ease-in-out infinite;
 }
 </style>

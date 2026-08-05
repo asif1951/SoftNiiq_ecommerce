@@ -2,16 +2,22 @@
 
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealsController;
+use App\Http\Controllers\GeneralSettingController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\NewArrivalController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderManagementController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductDetailsController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesController;
+use App\Http\Controllers\ShippingSettingController;
+use App\Http\Controllers\SocialLinkController;
 use App\Http\Controllers\UserController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
@@ -54,12 +60,8 @@ Route::middleware('auth')->group(function () {
 });
 
 // Checkout Route
-Route::get('/checkout', function () {
-    return Inertia::render('Checkout', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('checkout');
+Route::get('/checkout', [CheckoutController::class, 'index'])
+    ->name('checkout');
 // Admin Routes - All pages without controllers
 Route::middleware(['auth'])->group(function () {
     Route::get('/products', fn() => Inertia::render('Products'))->name('products');
@@ -203,4 +205,86 @@ Route::get('/compare', function () {
         'phpVersion' => PHP_VERSION,
     ]);
 })->name('compare');
+
+
+
+
+
+// Settings Routes
+Route::middleware(['auth', 'verified'])->group(function () {
+
+//GeneralSeetings routes
+    Route::get('/settings/general', function () {
+        return Inertia::render('GeneralSettings');
+    })->name('settings.general');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/settings/general', [GeneralSettingController::class, 'index'])->name('settings.general');
+    Route::post('/settings/store', [GeneralSettingController::class, 'store'])->name('settings.store');
+});
+
+
+// Shipping Settings
+    Route::get('/settings/shipping', [ShippingSettingController::class, 'index'])
+        ->name('settings.shipping');
+
+    Route::put('/settings/shipping', [ShippingSettingController::class, 'update'])
+        ->name('settings.shipping.update');
+
+    Route::post('/settings/shipping/test-connection', [ShippingSettingController::class, 'testConnection'])
+        ->name('settings.shipping.test-connection');
+
+    Route::get('/settings/social', function () {
+        return Inertia::render('SocialLinks');
+    })->name('settings.social');
+});
+
+
+//Social Link Settings route
+Route::middleware(['auth'])->group(function () {
+     // Main page
+    Route::get('/settings/social', [SocialLinkController::class, 'index'])
+        ->name('settings.social');
+    
+    // CRUD Operations
+    Route::post('/settings/social', [SocialLinkController::class, 'store'])
+        ->name('social-links.store');
+    
+    Route::put('/settings/social/{socialLink}', [SocialLinkController::class, 'update'])
+        ->name('social-links.update');
+    
+    Route::delete('/settings/social/{socialLink}', [SocialLinkController::class, 'destroy'])
+        ->name('social-links.destroy');
+    
+    Route::patch('/settings/social/{socialLink}/toggle', [SocialLinkController::class, 'toggle'])
+        ->name('social-links.toggle');
+});
+
+
+
+
+
+
+// Report Routes
+Route::middleware(['auth'])->group(function () {
+    Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+     Route::get('reports/sales/print', [ReportController::class, 'printSalesReport'])->name('reports.sales.print');
+     Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+    Route::get('/reports/orders', [ReportController::class, 'orders'])->name('reports.orders');
+    Route::get('/reports/orders/print', [ReportController::class, 'printOrderReport'])->name('reports.orders.print');
+    Route::get('/reports/products', [ReportController::class, 'products'])->name('reports.products');
+      Route::get('reports/products/print', [ReportController::class, 'printProductReport'])->name('reports.products.print');
+    Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
+    Route::get('reports/inventory/print', [ReportController::class, 'printInventoryReport'])->name('reports.inventory.print');
+    Route::post('/inventory/update-reorder', [InventoryController::class, 'updateReorder'])->name('inventory.update.reorder');
+    Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
+     Route::get('reports/customers/print', [ReportController::class, 'printCustomerReport'])->name('reports.customers.print');
+    Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+     Route::get('reports/payments/print', [ReportController::class, 'printPaymentReport'])->name('reports.payments.print');
+    Route::get('/reports/shipping', [ReportController::class, 'shipping'])->name('reports.shipping');
+});
+
+
+Route::get('/slider', function () {
+    return Inertia::render('Slider');
+})->name('slider');
 require __DIR__.'/auth.php';

@@ -1,7 +1,52 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, watch } from 'vue';
+
+// Get page instance for general settings
+const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
+// Update favicon when component mounts
+onMounted(() => {
+    updateFavicon();
+});
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon();
+});
 
 const props = defineProps({
     products: {
@@ -260,7 +305,7 @@ const user = computed(() => {
 </script>
 
 <template>
-    <Head title="Dashboard | SoftNiiq" />
+    <Head :title="'Dashboard | ' + storeName" />
 
     <AuthenticatedLayout>
         <template #header>

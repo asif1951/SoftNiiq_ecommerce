@@ -43,6 +43,38 @@ const props = defineProps({
     }
 });
 
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
 // Cart and Wishlist state
 const cartItems = ref([]);
 const wishlistItems = ref([]);
@@ -292,6 +324,7 @@ watch(() => props.products, (newProducts) => {
 
 onMounted(() => {
     loadStoredData();
+    updateFavicon(); // Update favicon on mount
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('cart-updated', handleCustomEvent);
     window.addEventListener('wishlist-updated', handleCustomEvent);
@@ -300,6 +333,11 @@ onMounted(() => {
     window.addEventListener('products-updated', () => {
         updateCartWithLatestStock();
     });
+});
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon();
 });
 
 onUnmounted(() => {
@@ -509,7 +547,7 @@ const getBrandName = (product) => {
         :wishlist-count="getWishlistCount" :laravel-version="laravelVersion" :php-version="phpVersion"
         :products="products">
 
-        <Head title="Deals | SoftNiiq E-commerce" />
+        <Head :title="'Deals | ' + storeName" />
 
         <div class="bg-gray-50 dark:bg-gray-900 min-h-screen w-full">
             <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10">

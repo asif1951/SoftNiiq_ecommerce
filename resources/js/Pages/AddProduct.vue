@@ -1,8 +1,43 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, Head, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+
+// Get page instance for general settings
+const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
 
 // Modal state
 const showModal = ref(false)
@@ -732,6 +767,12 @@ onMounted(() => {
     fetchProducts()
     fetchAllCategories()
     fetchAllBrands()
+    updateFavicon() // Update favicon on mount
+})
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon()
 })
 
 if (typeof window !== 'undefined') {
@@ -750,6 +791,8 @@ if (typeof window !== 'undefined') {
 </script>
 
 <template>
+    <Head :title="'Product Management | ' + storeName" />
+
     <AuthenticatedLayout>
         <template #header>
             <div class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 -mt-6 -mx-3 sm:-mx-4 px-3 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-5 shadow-sm">

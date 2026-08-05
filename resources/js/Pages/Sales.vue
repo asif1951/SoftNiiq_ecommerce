@@ -3,8 +3,40 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted } from 'vue';
 
-// Get page props
+// Get page instance for general settings
 const page = usePage();
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
+});
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
 
 // Props from controller
 const props = defineProps({
@@ -527,11 +559,20 @@ const restoreOrder = () => {
         }
     });
 };
+
+onMounted(() => {
+    updateFavicon(); // Update favicon on mount
+});
+
+// Watch for logo changes
+watch(storeLogo, () => {
+    updateFavicon();
+});
 </script>
 
 <template>
 
-    <Head title="Sales Dashboard" />
+    <Head :title="'Sales Dashboard | ' + storeName" />
 
     <AuthenticatedLayout>
         <!-- Toast Notification -->
@@ -803,7 +844,7 @@ const restoreOrder = () => {
                                         orderStatusStats.processing || 0 }}</span>
                                 </div>
                             </div>
-                            <div                                class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
+                            <div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
                                 <div class="flex items-center justify-between gap-1">
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-purple-800 dark:text-purple-300 truncate">Shipped</span>

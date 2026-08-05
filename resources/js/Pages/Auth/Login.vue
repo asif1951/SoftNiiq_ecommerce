@@ -4,8 +4,12 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { computed, onMounted, watch } from 'vue';
+
+// Get the page instance for reactive data
+const page = usePage();
 
 defineProps({
     canResetPassword: {
@@ -14,6 +18,24 @@ defineProps({
     status: {
         type: String,
     },
+});
+
+// ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
+const storeLogo = computed(() => {
+    // Check if logo exists from backend (generalSettings)
+    if (page.props.generalSettings?.store_logo) {
+        // Check if it already has 'storage/' prefix
+        if (page.props.generalSettings.store_logo.startsWith('storage/')) {
+            return '/' + page.props.generalSettings.store_logo;
+        }
+        return '/storage/' + page.props.generalSettings.store_logo;
+    }
+    // Fallback to old prop or default
+    return page.props.storeLogo || '/logo.jpeg';
+});
+
+const storeName = computed(() => {
+    return page.props.generalSettings?.store_name || page.props.storeName || 'SoftNiiq';
 });
 
 const form = useForm({
@@ -27,11 +49,35 @@ const submit = () => {
         onFinish: () => form.reset('password'),
     });
 };
+
+// ========== DYNAMIC FAVICON ==========
+const updateFavicon = () => {
+    let favicon = document.querySelector("link[rel='icon']");
+    
+    if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+    }
+    
+    // Set the favicon URL
+    favicon.href = storeLogo.value;
+};
+
+// Update favicon when component mounts
+onMounted(() => {
+    updateFavicon();
+});
+
+// Update favicon when storeLogo changes
+watch(storeLogo, () => {
+    updateFavicon();
+});
 </script>
 
 <template>
     <AppLayout>
-        <Head title="Log in | SoftNiiq E-commerce" />
+        <Head :title="'Log in | ' + storeName" />
 
         <div class="min-h-screen flex items-center justify-center py-4 px-3 sm:py-6 sm:px-4 lg:py-8 lg:px-6 relative overflow-hidden bg-gradient-to-br from-[#f5f3ff] via-white to-[#ede9fe]">
             <!-- Animated Background - Responsive -->
@@ -59,14 +105,17 @@ const submit = () => {
                     <div class="relative z-10 text-center">
                         <div class="mb-6 xl:mb-8">
                             <div class="w-24 h-24 xl:w-32 xl:h-32 mx-auto bg-white/20 rounded-2xl backdrop-blur-sm flex items-center justify-center shadow-2xl border border-white/30">
+                                <!-- ========== লোগো ব্যাকএন্ড থেকে ========== -->
                                 <img 
-                                    src="/logo.jpeg" 
-                                    alt="SoftNiiq Logo" 
+                                    :src="storeLogo" 
+                                    :alt="storeName" 
                                     class="w-18 h-18 xl:w-24 xl:h-24 rounded-full object-cover"
+                                    @error="(e) => e.target.src = '/logo.jpeg'"
                                 />
                             </div>
                         </div>
-                        <h1 class="text-3xl xl:text-4xl font-bold text-white mb-3 xl:mb-4">SoftNiiq</h1>
+                        <!-- ========== স্টোর নাম ব্যাকএন্ড থেকে ========== -->
+                        <h1 class="text-3xl xl:text-4xl font-bold text-white mb-3 xl:mb-4">{{ storeName }}</h1>
                         <p class="text-white/80 text-base xl:text-lg mb-4 xl:mb-6">Welcome back to your digital workspace</p>
                         <div class="flex flex-wrap justify-center gap-2 xl:gap-4">
                             <div class="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-1.5 xl:px-4 xl:py-2 border border-white/20">
@@ -94,10 +143,12 @@ const submit = () => {
                     <!-- Mobile Logo -->
                     <div class="lg:hidden text-center mb-6 sm:mb-8">
                         <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-[#6C3CE1] to-[#9B6BFF] rounded-2xl flex items-center justify-center shadow-xl">
+                            <!-- ========== মোবাইলে লোগো ব্যাকএন্ড থেকে ========== -->
                             <img 
-                                src="/logo.jpeg" 
-                                alt="SoftNiiq Logo" 
-                                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full"
+                                :src="storeLogo" 
+                                :alt="storeName" 
+                                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover"
+                                @error="(e) => e.target.src = '/logo.jpeg'"
                             />
                         </div>
                         <h2 class="mt-3 sm:mt-4 text-xl sm:text-2xl font-bold text-gray-900">Welcome Back</h2>
