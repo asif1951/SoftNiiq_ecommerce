@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\ShippingSettingController;
+use App\Http\Controllers\SliderController;
 use App\Http\Controllers\SocialLinkController;
 use App\Http\Controllers\UserController;
 use Illuminate\Foundation\Application;
@@ -283,8 +284,25 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reports/shipping', [ReportController::class, 'shipping'])->name('reports.shipping');
 });
 
+Route::middleware(['auth'])->group(function () {
+    // Page route only
+    Route::get('/slider', [SliderController::class, 'index'])->name('slider');
 
-Route::get('/slider', function () {
-    return Inertia::render('Slider');
-})->name('slider');
+    // AJAX CRUD routes
+    Route::post('/sliders', [SliderController::class, 'store'])->name('sliders.store');
+    Route::put('/sliders/{id}', [SliderController::class, 'update'])->name('sliders.update');
+    Route::delete('/sliders/{id}', [SliderController::class, 'destroy'])->name('sliders.destroy');
+    Route::post('/sliders/reorder', [SliderController::class, 'reorder'])->name('sliders.reorder');
+    Route::get('/sliders/{id}', [SliderController::class, 'show'])->name('sliders.show');
+    // Slider Settings routes (in same controller)
+    Route::get('/slider-settings', [SliderController::class, 'getSettings'])->name('slider.settings');
+    Route::put('/slider-settings', [SliderController::class, 'updateSettings'])->name('slider.settings.update');
+    
+});
+// Hero Slider API route (for frontend)
+    Route::get('/hero-sliders', [SliderController::class, 'getHeroSliders'])->name('hero.sliders');
+
+// Route::get('/slider', function () {
+//     return Inertia::render('Slider');
+// })->name('slider');
 require __DIR__.'/auth.php';

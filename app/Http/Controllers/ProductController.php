@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\Slider; // ✅ যোগ করুন
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -182,6 +183,12 @@ class ProductController extends Controller
             $allCategories = Category::where('status', 'active')->orderBy('name')->get();
             $categoryTree = $this->buildCategoryTree($allCategories);
 
+            // ✅ যোগ করুন: Slider ডেটা লোড করুন
+            $sliderSettings = Slider::getSettings();
+            $heroSliders = Slider::active()
+                ->ordered()
+                ->get();
+
             // Debug logging
             Log::info('Product categorization:', [
                 'total_products' => $processedProducts->count(),
@@ -208,6 +215,14 @@ class ProductController extends Controller
                 'regularProducts' => $featuredPaginated['data'],
                 'featuredPagination' => $featuredPaginated['pagination'],
                 'categories' => $categoryTree,
+                
+                // ✅ যোগ করুন: heroSliders এবং sliderSettings
+                'heroSliders' => $heroSliders,
+                'sliderSettings' => [
+                    'auto_play_enabled' => $sliderSettings->auto_play_enabled ?? true,
+                    'auto_play_interval' => $sliderSettings->auto_play_interval ?? 4000,
+                ],
+                
                 'filters' => [
                     'search' => $searchQuery,
                     'category' => $selectedCategory,
@@ -234,6 +249,14 @@ class ProductController extends Controller
                 'regularProducts' => [],
                 'featuredPagination' => null,
                 'categories' => [],
+                
+                // ✅ যোগ করুন: error handling এও heroSliders এবং sliderSettings
+                'heroSliders' => [],
+                'sliderSettings' => [
+                    'auto_play_enabled' => true,
+                    'auto_play_interval' => 4000,
+                ],
+                
                 'filters' => [
                     'search' => '',
                     'category' => '',

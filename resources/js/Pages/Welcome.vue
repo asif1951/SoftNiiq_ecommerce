@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+// ❌ axios import সরিয়ে ফেলুন (আর প্রয়োজন নেই)
 
 // Get page instance for auth check
 const page = usePage();
@@ -105,6 +106,18 @@ const props = defineProps({
             category: '',
             price_range: 'all',
             sort_by: 'newest'
+        })
+    },
+    // ✅ যোগ করুন: heroSliders এবং sliderSettings props
+    heroSliders: {
+        type: Array,
+        default: () => []
+    },
+    sliderSettings: {
+        type: Object,
+        default: () => ({
+            auto_play_enabled: true,
+            auto_play_interval: 4000
         })
     }
 });
@@ -649,91 +662,69 @@ const decreaseQuantity = () => {
 };
 
 // =============================================
-// Hero Slider
+// ✅ HERO SLIDER - props থেকে সরাসরি ব্যবহার করুন
 // =============================================
-const sliderItems = [
-    {
-        id: 0,
-        title: 'FIFA World Cup 2026',
-        subtitle: 'Official Jerseys - All Teams Available',
-        image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=1200&h=400&fit=crop',
-        bgColor: 'from-red-600 to-red-800',
-        discount: 'Up to 50% OFF',
-        buttonText: 'Shop World Cup Jerseys →',
-        buttonLink: '/shop?category=Jersey',
-        badge: '🏆 World Cup Special'
-    },
-    {
-        id: 1,
-        title: 'Summer Sale!',
-        subtitle: 'Up to 70% Off on Fashion',
-        image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200&h=400&fit=crop',
-        bgColor: 'from-pink-500 to-rose-600',
-        discount: '70%',
-        buttonText: 'Shop Now',
-        buttonLink: '/shop'
-    },
-    {
-        id: 2,
-        title: 'Electronics Deals',
-        subtitle: 'Best Prices on Latest Gadgets',
-        image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1200&h=400&fit=crop',
-        bgColor: 'from-blue-600 to-indigo-700',
-        discount: '40%',
-        buttonText: 'Explore',
-        buttonLink: '/shop?category=Electronics'
-    },
-    {
-        id: 3,
-        title: 'Sports Equipment',
-        subtitle: 'Gear Up for Your Next Adventure',
-        image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=1200&h=400&fit=crop',
-        bgColor: 'from-green-500 to-emerald-600',
-        discount: '50%',
-        buttonText: 'View Collection',
-        buttonLink: '/shop?category=Sports'
-    },
-    {
-        id: 4,
-        title: 'Premium Collection',
-        subtitle: 'Luxury Items at Affordable Prices',
-        image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=400&fit=crop',
-        bgColor: 'from-purple-500 to-violet-600',
-        discount: '30%',
-        buttonText: 'Discover',
-        buttonLink: '/shop'
-    }
-];
+const heroSliders = computed(() => props.heroSliders ?? []);
+const heroAutoPlayEnabled = ref(props.sliderSettings?.auto_play_enabled ?? true);
+const heroAutoPlayInterval = ref(props.sliderSettings?.auto_play_interval ?? 4000);
+const currentHeroSlide = ref(0);
+let heroSliderInterval = null;
 
-const currentSlide = ref(0);
-let sliderInterval = null;
-
-const startSlider = () => {
-    stopSlider();
-    sliderInterval = setInterval(() => {
-        nextSlide();
-    }, 4000);
-};
-
-const stopSlider = () => {
-    if (sliderInterval) {
-        clearInterval(sliderInterval);
-        sliderInterval = null;
+const startHeroSlider = () => {
+    stopHeroSlider();
+    if (heroAutoPlayEnabled.value && heroSliders.value.length > 1) {
+        heroSliderInterval = setInterval(() => {
+            nextHeroSlide();
+        }, heroAutoPlayInterval.value);
     }
 };
 
-const nextSlide = () => {
-    currentSlide.value = (currentSlide.value + 1) % sliderItems.length;
+const stopHeroSlider = () => {
+    if (heroSliderInterval) {
+        clearInterval(heroSliderInterval);
+        heroSliderInterval = null;
+    }
 };
 
-const prevSlide = () => {
-    currentSlide.value = (currentSlide.value - 1 + sliderItems.length) % sliderItems.length;
+const nextHeroSlide = () => {
+    if (heroSliders.value.length === 0) return;
+    currentHeroSlide.value = (currentHeroSlide.value + 1) % heroSliders.value.length;
 };
 
-const goToSlide = (index) => {
-    currentSlide.value = index;
-    startSlider();
+const prevHeroSlide = () => {
+    if (heroSliders.value.length === 0) return;
+    currentHeroSlide.value = (currentHeroSlide.value - 1 + heroSliders.value.length) % heroSliders.value.length;
 };
+
+const goToHeroSlide = (index) => {
+    currentHeroSlide.value = index;
+    if (heroAutoPlayEnabled.value) {
+        startHeroSlider();
+    }
+};
+
+// Watch for heroSliders changes (e.g., page navigation)
+watch(() => props.heroSliders, (newSliders) => {
+    if (newSliders && newSliders.length > 0) {
+        currentHeroSlide.value = 0;
+        if (heroAutoPlayEnabled.value && newSliders.length > 1) {
+            startHeroSlider();
+        }
+    }
+}, { immediate: true });
+
+// Watch for sliderSettings changes
+watch(() => props.sliderSettings, (newSettings) => {
+    if (newSettings) {
+        heroAutoPlayEnabled.value = newSettings.auto_play_enabled ?? true;
+        heroAutoPlayInterval.value = newSettings.auto_play_interval ?? 4000;
+        if (heroAutoPlayEnabled.value && heroSliders.value.length > 1) {
+            startHeroSlider();
+        } else {
+            stopHeroSlider();
+        }
+    }
+}, { deep: true });
 
 // Handle global search from navbar
 const handleGlobalSearch = (event) => {
@@ -742,7 +733,12 @@ const handleGlobalSearch = (event) => {
 
 onMounted(() => {
     loadStoredData();
-    updateFavicon(); // Update favicon on mount
+    updateFavicon();
+    // ✅ startHeroSlider() ইমিডিয়েট কল করা হচ্ছে (watch ইতিমধ্যে handle করবে)
+    // কিন্তু নিশ্চিত করার জন্য:
+    if (heroAutoPlayEnabled.value && heroSliders.value.length > 1) {
+        startHeroSlider();
+    }
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('cart-updated', handleCustomEvent);
     window.addEventListener('wishlist-updated', handleCustomEvent);
@@ -753,7 +749,6 @@ onMounted(() => {
         updateCartWithLatestStock();
     });
     window.addEventListener('global-search', handleGlobalSearch);
-    startSlider();
 });
 
 // Watch for logo changes
@@ -770,7 +765,7 @@ onUnmounted(() => {
     window.removeEventListener('wishlist-count-updated', handleCustomEvent);
     window.removeEventListener('products-updated', handleCustomEvent);
     window.removeEventListener('global-search', handleGlobalSearch);
-    stopSlider();
+    stopHeroSlider();
     
     // Clear any pending timeout
     if (searchTimeout) {
@@ -803,33 +798,48 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
         <div class="bg-gray-50 dark:bg-gray-900 min-h-screen w-full">
             <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10">
 
-                <!-- Hero Slider -->
+                <!-- ============================================================ -->
+                <!-- HERO SLIDER - FROM sliders TABLE (BACKEND) -->
+                <!-- ============================================================ -->
                 <div class="relative rounded-2xl overflow-hidden mb-6 sm:mb-8 md:mb-10 w-full h-[250px] sm:h-[320px] md:h-[400px] lg:h-[450px] xl:h-[500px] 2xl:h-[550px] group">
-                    <div class="relative w-full h-full overflow-hidden">
+                    <!-- Loading State -->
+                    <div v-if="heroLoading" class="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse flex items-center justify-center">
+                        <!-- <span class="text-gray-400 dark:text-gray-500 text-sm">Loading slider...</span> -->
+                    </div>
+
+                    <!-- Slider Content -->
+                    <div v-else-if="heroSliders.length > 0" class="relative w-full h-full overflow-hidden">
                         <div
-                            v-for="(slide, index) in sliderItems"
+                            v-for="(slide, index) in heroSliders"
                             :key="slide.id"
                             class="absolute inset-0 transition-all duration-700 ease-in-out"
                             :class="{
-                                'opacity-100 translate-x-0': currentSlide === index,
-                                'opacity-0 translate-x-full': currentSlide < index,
-                                'opacity-0 -translate-x-full': currentSlide > index
+                                'opacity-100 translate-x-0': currentHeroSlide === index,
+                                'opacity-0 translate-x-full': currentHeroSlide < index,
+                                'opacity-0 -translate-x-full': currentHeroSlide > index
                             }"
                         >
                             <div class="absolute inset-0">
                                 <img
-                                    :src="slide.image"
+                                    :src="slide.image.startsWith('data:image') ? slide.image : '/storage/' + slide.image"
                                     :alt="slide.title"
+                                    :loading="index === 0 ? 'eager' : 'lazy'"
+                                    :fetchpriority="index === 0 ? 'high' : 'auto'"
                                     class="w-full h-full object-cover"
+                                    @error="(e) => { e.target.src = 'https://via.placeholder.com/1200x400?text=Slider+Image' }"
                                 >
                                 <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent"></div>
                             </div>
 
                             <div class="relative h-full flex items-center px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-20">
-                                <div class="max-w-xl text-white animate-fadeInUp">
-                                    <div v-if="slide.id === 0" class="inline-block bg-gradient-to-r from-yellow-400 to-yellow-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-3 sm:px-4 md:px-5 py-1 sm:py-1.5 md:py-2 rounded-full mb-2 sm:mb-3 shadow-lg">
+                                <div class="max-w-xl text-white animate-fadeInUp" :class="{
+                                    'items-start text-left': slide.position === 'left',
+                                    'items-center text-center': slide.position === 'center',
+                                    'items-end text-right': slide.position === 'right'
+                                }">
+                                    <div v-if="slide.badge" class="inline-block bg-gradient-to-r from-yellow-400 to-yellow-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-3 sm:px-4 md:px-5 py-1 sm:py-1.5 md:py-2 rounded-full mb-2 sm:mb-3 shadow-lg">
                                         <span class="flex items-center gap-1 sm:gap-2">
-                                            <span class="text-base sm:text-lg">🏆</span>
+                                            <span class="text-base sm:text-lg">🏷️</span>
                                             {{ slide.badge }}
                                         </span>
                                     </div>
@@ -844,23 +854,30 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                                     </p>
                                     <div class="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 md:mb-5">
                                         <span class="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-yellow-400">
-                                            {{ slide.discount }}
+                                            {{ slide.discount || 'Up to 50% OFF' }}
                                         </span>
                                         <span class="text-xs sm:text-sm md:text-base text-gray-300">Off</span>
                                     </div>
                                     <Link
-                                        :href="slide.buttonLink"
+                                        :href="slide.button_link || '/shop'"
                                         class="inline-block bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-semibold px-4 sm:px-6 md:px-8 py-1.5 sm:py-2 md:py-2.5 lg:py-3 rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-xl text-xs sm:text-sm md:text-base"
                                     >
-                                        {{ slide.buttonText }} →
+                                        {{ slide.button_text || 'Shop Now' }} →
                                     </Link>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- No Slides Message -->
+                    <div v-else class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                        <span class="text-gray-400 dark:text-gray-500 text-sm">No slider available</span>
+                    </div>
+
+                    <!-- Navigation Buttons -->
                     <button
-                        @click="prevSlide"
+                        v-if="heroSliders.length > 1"
+                        @click="prevHeroSlide"
                         class="absolute left-1 sm:left-2 md:left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-1 sm:p-1.5 md:p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 backdrop-blur-sm"
                     >
                         <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -868,7 +885,8 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                         </svg>
                     </button>
                     <button
-                        @click="nextSlide"
+                        v-if="heroSliders.length > 1"
+                        @click="nextHeroSlide"
                         class="absolute right-1 sm:right-2 md:right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-1 sm:p-1.5 md:p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 backdrop-blur-sm"
                     >
                         <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -876,14 +894,15 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                         </svg>
                     </button>
 
-                    <div class="absolute bottom-2 sm:bottom-3 md:bottom-4 left-1/2 -translate-x-1/2 flex gap-1 sm:gap-1.5 md:gap-2 z-20">
+                    <!-- Dot Indicators -->
+                    <div v-if="heroSliders.length > 1" class="absolute bottom-2 sm:bottom-3 md:bottom-4 left-1/2 -translate-x-1/2 flex gap-1 sm:gap-1.5 md:gap-2 z-20">
                         <button
-                            v-for="(slide, index) in sliderItems"
+                            v-for="(slide, index) in heroSliders"
                             :key="'dot-' + slide.id"
-                            @click="goToSlide(index)"
+                            @click="goToHeroSlide(index)"
                             class="h-1 sm:h-1.5 md:h-2 rounded-full transition-all duration-300"
                             :class="[
-                                currentSlide === index
+                                currentHeroSlide === index
                                     ? 'w-4 sm:w-5 md:w-8 bg-white'
                                     : 'w-1 sm:w-1.5 md:w-2 bg-white/50 hover:bg-white/80'
                             ]"
