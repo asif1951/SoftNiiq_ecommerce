@@ -3,7 +3,6 @@ import { Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-// ❌ axios import সরিয়ে ফেলুন (আর প্রয়োজন নেই)
 
 // Get page instance for auth check
 const page = usePage();
@@ -796,19 +795,17 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
         <Head :title="'Welcome | ' + storeName" />
 
         <div class="bg-gray-50 dark:bg-gray-900 min-h-screen w-full">
-            <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10">
+            <div class="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-2 sm:py-3 md:py-4 lg:py-6">
 
                 <!-- ============================================================ -->
                 <!-- HERO SLIDER - FROM sliders TABLE (BACKEND) -->
                 <!-- ============================================================ -->
-                <div class="relative rounded-2xl overflow-hidden mb-6 sm:mb-8 md:mb-10 w-full h-[250px] sm:h-[320px] md:h-[400px] lg:h-[450px] xl:h-[500px] 2xl:h-[550px] group">
+                <div class="relative rounded-2xl overflow-hidden mb-6 sm:mb-8 md:mb-10 w-full h-[250px] sm:h-[320px] md:h-[400px] lg:h-[450px] xl:h-[500px] 2xl:h-[550px] group mt-0 sm:mt-0 md:mt-0 lg:mt-0">
                     <!-- Loading State -->
-                    <div v-if="heroLoading" class="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse flex items-center justify-center">
-                        <!-- <span class="text-gray-400 dark:text-gray-500 text-sm">Loading slider...</span> -->
-                    </div>
+                   
 
                     <!-- Slider Content -->
-                    <div v-else-if="heroSliders.length > 0" class="relative w-full h-full overflow-hidden">
+                    <div v-if="heroSliders.length > 0" class="relative w-full h-full overflow-hidden">
                         <div
                             v-for="(slide, index) in heroSliders"
                             :key="slide.id"
@@ -831,33 +828,75 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                                 <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent"></div>
                             </div>
 
-                            <div class="relative h-full flex items-center px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-20">
-                                <div class="max-w-xl text-white animate-fadeInUp" :class="{
-                                    'items-start text-left': slide.position === 'left',
-                                    'items-center text-center': slide.position === 'center',
-                                    'items-end text-right': slide.position === 'right'
-                                }">
-                                    <div v-if="slide.badge" class="inline-block bg-gradient-to-r from-yellow-400 to-yellow-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-3 sm:px-4 md:px-5 py-1 sm:py-1.5 md:py-2 rounded-full mb-2 sm:mb-3 shadow-lg">
-                                        <span class="flex items-center gap-1 sm:gap-2">
-                                            <span class="text-base sm:text-lg">🏷️</span>
-                                            {{ slide.badge }}
-                                        </span>
+                            <!-- Parent Container with Flex Alignment -->
+                            <div
+                                class="relative h-full flex items-center px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-20"
+                                :class="{
+                                    'justify-start': slide.position === 'left',
+                                    'justify-center': slide.position === 'center',
+                                    'justify-end': slide.position === 'right'
+                                }"
+                            >
+                                <!-- Inner Content Container with Text Alignment -->
+                                <div
+                                    class="max-w-xl text-white animate-fadeInUp"
+                                    :class="{
+                                        'text-left': slide.position === 'left',
+                                        'text-center': slide.position === 'center',
+                                        'text-right': slide.position === 'right'
+                                    }"
+                                >
+                                    <!-- Badge Section -->
+                                    <div v-if="slide.badge" :class="{
+                                        'text-left': slide.position === 'left',
+                                        'text-center': slide.position === 'center',
+                                        'text-right': slide.position === 'right'
+                                    }">
+                                        <div class="inline-block bg-gradient-to-r from-yellow-400 to-yellow-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-3 sm:px-4 md:px-5 py-1 sm:py-1.5 md:py-2 rounded-full mb-2 sm:mb-3 shadow-lg">
+                                            <span class="flex items-center gap-1 sm:gap-2">
+                                                <span class="text-base sm:text-lg">🏷️</span>
+                                                {{ slide.badge }}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div v-else class="inline-block bg-gradient-to-r from-yellow-400 to-orange-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-2 sm:px-3 md:px-4 py-0.5 sm:py-1 md:py-1.5 rounded-full mb-2 sm:mb-3">
-                                        🔥 Limited Time Offer
+                                    
+                                    <!-- Default Badge (when no badge exists) -->
+                                    <div v-else :class="{
+                                        'text-left': slide.position === 'left',
+                                        'text-center': slide.position === 'center',
+                                        'text-right': slide.position === 'right'
+                                    }">
+                                        <div class="inline-block bg-gradient-to-r from-yellow-400 to-orange-500 text-black text-[10px] sm:text-xs md:text-sm font-bold px-2 sm:px-3 md:px-4 py-0.5 sm:py-1 md:py-1.5 rounded-full mb-2 sm:mb-3">
+                                            🔥 Limited Time Offer
+                                        </div>
                                     </div>
+
+                                    <!-- Title -->
                                     <div class="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-1 sm:mb-2 md:mb-3">
                                         {{ slide.title }}
                                     </div>
+
+                                    <!-- Subtitle -->
                                     <p class="text-xs sm:text-sm md:text-base lg:text-lg xl:text-xl text-gray-200 mb-2 sm:mb-3 md:mb-4">
                                         {{ slide.subtitle }}
                                     </p>
-                                    <div class="flex items-center gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 md:mb-5">
+
+                                    <!-- Discount Section with Flex Alignment -->
+                                    <div
+                                        class="flex gap-2 sm:gap-3 md:gap-4 mb-3 sm:mb-4 md:mb-5"
+                                        :class="{
+                                            'justify-start': slide.position === 'left',
+                                            'justify-center': slide.position === 'center',
+                                            'justify-end': slide.position === 'right'
+                                        }"
+                                    >
                                         <span class="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-yellow-400">
                                             {{ slide.discount || 'Up to 50% OFF' }}
                                         </span>
                                         <span class="text-xs sm:text-sm md:text-base text-gray-300">Off</span>
                                     </div>
+
+                                    <!-- Button -->
                                     <Link
                                         :href="slide.button_link || '/shop'"
                                         class="inline-block bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-semibold px-4 sm:px-6 md:px-8 py-1.5 sm:py-2 md:py-2.5 lg:py-3 rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-xl text-xs sm:text-sm md:text-base"

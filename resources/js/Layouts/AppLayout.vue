@@ -453,7 +453,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                     </Link>
                 </div>
 
-                <!-- Search Bar - Fully Responsive (Desktop) -->
+                <!-- Search Bar - Fully Responsive (Desktop) - Hidden on mobile -->
                 <div
                     class="hidden md:flex flex-1 max-w-[120px] sm:max-w-[140px] md:max-w-[180px] lg:max-w-[220px] xl:max-w-[260px] 2xl:max-w-sm mx-0.5 xs:mx-1 sm:mx-1 md:mx-2 lg:mx-2.5 xl:mx-3">
                     <div class="relative w-full">
@@ -482,15 +482,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                 <div
                     class="flex items-center space-x-0.5 xs:space-x-1 sm:space-x-1 md:space-x-1.5 lg:space-x-2 xl:space-x-2.5">
 
-                    <button @click="searchOpen = !searchOpen"
-                        class="md:hidden p-1 xs:p-1.5 sm:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-300">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4 xs:h-5 xs:w-5 sm:h-5.5 sm:w-5.5" fill="none"
-                            viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </button>
+                    <!-- Mobile Search Button Removed -->
 
                     <button @click="toggleDarkMode"
                         class="p-1 xs:p-1.5 sm:p-1.5 md:p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-all duration-300 group relative"
@@ -664,20 +656,7 @@ watch(() => page.props.auth?.user, (newUser, oldUser) => {
                 </div>
             </div>
 
-            <div v-show="searchOpen"
-                class="md:hidden py-1.5 xs:py-2 border-t border-gray-100 dark:border-gray-800">
-                <div class="relative w-full">
-                    <input v-model="globalSearch" type="text" placeholder="Search products..."
-                        class="w-full px-3 xs:px-4 py-1.5 xs:py-2 sm:py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-xs xs:text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all">
-                    <button @click="searchOpen = false"
-                        class="absolute right-2 xs:right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                        <svg class="w-4 h-4 xs:w-5 xs:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
+            <!-- Mobile Search Bar Removed -->
 
             <div v-show="mobileMenuOpen"
                 class="lg:hidden xl:hidden 2xl:hidden py-2 xs:py-3 border-t border-gray-100 dark:border-gray-800">

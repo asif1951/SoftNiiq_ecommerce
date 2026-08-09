@@ -157,15 +157,15 @@ public function brandInfo()
     
     // Accessor for average rating
     public function getAverageRatingAttribute()
-    {
-        return (float) ($this->rating ?? 0);
-    }
+{
+    return \App\Models\Review::getAverageRating($this->id);
+}
     
     // Accessor for total reviews
     public function getTotalReviewsAttribute()
-    {
-        return (int) ($this->reviews_count ?? 0);
-    }
+{
+    return \App\Models\Review::getTotalReviews($this->id);
+}
     
     // ============= SCOPES =============
     
