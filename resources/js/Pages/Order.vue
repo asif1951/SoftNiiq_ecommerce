@@ -68,9 +68,9 @@ const getStatusIcon = (status) => {
     return icons[status] || '📦';
 };
 
-// Check if order can be deleted (only delivered or cancelled)
-const canDeleteOrder = (order) => {
-    return order.order_status === 'delivered' || order.order_status === 'cancelled';
+// Check if order can be hidden (only delivered or cancelled)
+const canHideOrder = (order) => {
+    return order.order_status === 'delivered' || order.order_status === 'cancelled' || order.order_status === 'refunded';
 };
 
 // Parse items from JSON
@@ -91,6 +91,7 @@ const totalOrders = computed(() => {
 
 const totalSpent = computed(() => {
     // Properly calculate total with number conversion
+    // ✅ Total Spent সব অর্ডারের থেকে ক্যালকুলেট হবে (hidden হলেও)
     let total = 0;
     props.orders.forEach(order => {
         // Convert to number and add
@@ -113,8 +114,8 @@ const closeDeleteModal = () => {
     isDeleting.value = false;
 };
 
-// Delete order - Soft delete (শুধু পেজ থেকে রিমুভ হবে)
-const deleteOrder = () => {
+// Hide order - Soft delete (শুধু পেজ থেকে রিমুভ হবে)
+const hideOrder = () => {
     if (!selectedOrder.value) return;
     
     isDeleting.value = true;
@@ -129,7 +130,7 @@ const deleteOrder = () => {
             }
         },
         onError: (errors) => {
-            console.error('Delete failed:', errors);
+            console.error('Hide failed:', errors);
             isDeleting.value = false;
         },
         onFinish: () => {
@@ -518,16 +519,16 @@ const printInvoice = () => {
                                     Print Invoice
                                 </button>
                                 
-                                <!-- Delete button - only show for delivered or cancelled orders -->
+                                <!-- Hide Order button - only show for delivered or cancelled orders -->
                                 <button 
-                                    v-if="canDeleteOrder(order)"
+                                    v-if="canHideOrder(order)"
                                     @click="openDeleteModal(order)"
-                                    class="px-4 py-1.5 text-sm bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white rounded-xl transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2 font-medium"
+                                    class="px-4 py-1.5 text-sm bg-gradient-to-r from-gray-600 to-gray-500 hover:from-gray-700 hover:to-gray-600 text-white rounded-xl transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2 font-medium"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
                                     </svg>
-                                    Delete Order
+                                    Hide Order
                                 </button>
                             </div>
                         </div>
@@ -536,7 +537,7 @@ const printInvoice = () => {
             </div>
         </div>
 
-        <!-- Delete Confirmation Modal -->
+        <!-- Hide Confirmation Modal -->
         <div v-if="showDeleteModal" class="fixed inset-0 z-50 overflow-y-auto">
             <div class="flex items-center justify-center min-h-screen px-4">
                 <div class="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-gray-900/80 transition-opacity" @click="closeDeleteModal"></div>
@@ -544,20 +545,21 @@ const printInvoice = () => {
                 <div class="relative bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full shadow-2xl transform transition-all">
                     <div class="p-6">
                         <div class="flex items-center justify-center mb-4">
-                            <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
-                                <svg class="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700/50 rounded-full flex items-center justify-center">
+                                <svg class="w-8 h-8 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
                                 </svg>
                             </div>
                         </div>
                         
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white text-center mb-2">
-                            Remove Order
+                            Hide This Order?
                         </h3>
                         <p class="text-sm text-gray-500 dark:text-gray-400 text-center">
-                            Are you sure you want to remove order 
-                            <span class="font-semibold text-gray-700 dark:text-gray-300">#{{ selectedOrder?.order_number }}</span>? 
-                            This will only hide it from your view.
+                            This order will be removed from your order history. 
+                            <span class="block mt-1 text-xs text-gray-400 dark:text-gray-500">
+                                Your order and payment records will remain preserved.
+                            </span>
                         </p>
                         
                         <div class="mt-6 flex justify-center space-x-3">
@@ -569,16 +571,16 @@ const printInvoice = () => {
                                 Cancel
                             </button>
                             <button 
-                                @click="deleteOrder"
+                                @click="hideOrder"
                                 :disabled="isDeleting"
-                                class="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                class="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-gray-700 to-gray-600 hover:from-gray-800 hover:to-gray-700 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                             >
                                 <svg v-if="isDeleting" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
-                                <span v-if="isDeleting">Removing...</span>
-                                <span v-else>Remove Order</span>
+                                <span v-if="isDeleting">Hiding...</span>
+                                <span v-else>Hide Order</span>
                             </button>
                         </div>
                     </div>

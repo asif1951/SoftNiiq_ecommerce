@@ -27,9 +27,13 @@ class DashboardController extends Controller
         $totalCategories = Category::count();
         $totalReviews = Review::count();
         $totalUsers = User::count();
-        $totalRevenue = Order::sum('total');
+        $totalRevenue = Order::where('payment_status', 'paid')->sum('total');
         $totalOrders = Order::count();
-        
+        $monthlyRevenue = Order::where('payment_status', 'paid')
+    ->selectRaw('MONTH(created_at) as month, SUM(total) as revenue')
+    ->groupByRaw('MONTH(created_at)')
+    ->pluck('revenue', 'month');
+
         // Low stock products (stock < 10)
         $lowStockProducts = Product::where('stock_quantity', '<', 10)->count();
         
@@ -47,19 +51,24 @@ class DashboardController extends Controller
             'users' => $users,
             'orders' => $orders,
             'stats' => [
-                'totalProducts' => $totalProducts,
-                'totalBrands' => $totalBrands,
-                'totalCategories' => $totalCategories,
-                'totalReviews' => $totalReviews,
-                'totalUsers' => $totalUsers,
-                'totalRevenue' => $totalRevenue,
-                'totalOrders' => $totalOrders,
-                'lowStockProducts' => $lowStockProducts,
-                'recentProducts' => $recentProducts,
-                'recentUsers' => $recentUsers,
-                'recentReviews' => $recentReviews,
-                'recentOrders' => $recentOrders,
-            ]
+    'totalProducts' => $totalProducts,
+    'totalBrands' => $totalBrands,
+    'totalCategories' => $totalCategories,
+    'totalReviews' => $totalReviews,
+    'totalUsers' => $totalUsers,
+
+    'totalRevenue' => $totalRevenue,
+
+    'totalOrders' => $totalOrders,
+
+    'monthlyRevenue' => $monthlyRevenue,
+
+    'lowStockProducts' => $lowStockProducts,
+    'recentProducts' => $recentProducts,
+    'recentUsers' => $recentUsers,
+    'recentReviews' => $recentReviews,
+    'recentOrders' => $recentOrders,
+]
         ]);
     }
 }

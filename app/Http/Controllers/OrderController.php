@@ -154,11 +154,16 @@ class OrderController extends Controller
         }
     }
 
-    // User's orders page
+    /**
+     * Display a listing of user's orders.
+     * শুধু user_hidden_at = NULL এমন অর্ডার দেখাবে
+     */
     public function index()
     {
-        // শুধু ডিলিট করা হয়নি এমন অর্ডার দেখান
+        // শুধু user's visible orders দেখাবে
+        // User hidden orders এবং admin/system deleted orders দেখাবে না
         $orders = Order::where('user_id', auth()->id())
+            ->whereNull('user_hidden_at')
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -179,52 +184,74 @@ class OrderController extends Controller
         ]);
     }
     
+    /**
+     * Remove the specified order from user's view.
+     * This only hides the order from user's order history.
+     * The order remains in the database for admin and revenue purposes.
+     */
     public function destroy(Order $order)
-    {
-        // Check if order can be deleted (only delivered or cancelled)
-        if (!in_array($order->order_status, ['delivered', 'cancelled'])) {
-            return redirect()->back()->with('error', 'Only delivered or cancelled orders can be deleted.');
-        }
-        
-        // Soft delete - শুধু deleted_at সেট করবে, ডাটাবেস থেকে রিমুভ করবে না
-        $order->delete();
-        
-        return redirect()->back()->with('success', 'Order removed from your view successfully!');
+{
+    // Make sure this order belongs to the logged-in user
+    if ($order->user_id !== auth()->id()) {
+        abort(403, 'Unauthorized action.');
     }
+
+    // Only delivered, cancelled, or refunded orders can be hidden
+    if (!in_array($order->order_status, [
+        'delivered',
+        'cancelled',
+        'refunded'
+    ])) {
+        return redirect()->back()->with(
+            'error',
+            'Only delivered, cancelled, or refunded orders can be hidden.'
+        );
+    }
+
+    // Hide only from this user's order history.
+    // DO NOT soft-delete the actual order.
+    $order->user_hidden_at = now();
+    $order->save();
+
+    return redirect()->back()->with(
+        'success',
+        'Order hidden from your order history successfully!'
+    );
+}
 
 
     public function confirmOrder($orderId)
-{
-    $order = Order::find($orderId);
-    $order->order_status = 'confirmed';
-    $order->save();
+    {
+        $order = Order::find($orderId);
+        $order->order_status = 'confirmed';
+        $order->save();
 
-    // Update product sales
-    $this->updateProductSales($order);
+        // Update product sales
+        $this->updateProductSales($order);
 
-    return redirect()->back()->with('success', 'Order confirmed!');
-}
-
-private function updateProductSales(Order $order)
-{
-    if (!$order->items) {
-        return;
+        return redirect()->back()->with('success', 'Order confirmed!');
     }
 
-    $items = is_string($order->items) ? json_decode($order->items, true) : $order->items;
-    
-    foreach ($items as $item) {
-        $productId = $item['id'] ?? $item['product_id'] ?? null;
-        $quantity = $item['qty'] ?? $item['quantity'] ?? 1;
-        $price = $item['price'] ?? 0;
+    private function updateProductSales(Order $order)
+    {
+        if (!$order->items) {
+            return;
+        }
 
-        if ($productId) {
-            Product::where('id', $productId)
-                ->increment('sold_count', (int) $quantity);
-            
-            Product::where('id', $productId)
-                ->increment('revenue', (float) $price * (int) $quantity);
+        $items = is_string($order->items) ? json_decode($order->items, true) : $order->items;
+        
+        foreach ($items as $item) {
+            $productId = $item['id'] ?? $item['product_id'] ?? null;
+            $quantity = $item['qty'] ?? $item['quantity'] ?? 1;
+            $price = $item['price'] ?? 0;
+
+            if ($productId) {
+                Product::where('id', $productId)
+                    ->increment('sold_count', (int) $quantity);
+                
+                Product::where('id', $productId)
+                    ->increment('revenue', (float) $price * (int) $quantity);
+            }
         }
     }
-}
 }

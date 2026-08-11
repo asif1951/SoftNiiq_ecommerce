@@ -206,19 +206,21 @@ const paymentStatusData = computed(() => {
 
 // Monthly revenue data (from orders)
 const monthlyRevenueData = computed(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const currentMonth = new Date().getMonth();
-    
-    // Generate revenue data from orders
+    const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+
+    const monthlyRevenue = props.stats?.monthlyRevenue || {};
+
     const revenue = months.map((month, index) => {
-        const monthOrders = props.orders.filter(order => {
-            const orderDate = new Date(order.created_at);
-            return orderDate.getMonth() === index;
-        });
-        return monthOrders.reduce((sum, order) => sum + parseFloat(order.total || 0), 0);
+        return parseFloat(monthlyRevenue[index + 1] || 0);
     });
-    
-    return { months, revenue };
+
+    return {
+        months,
+        revenue
+    };
 });
 
 // Calculate total for percentage

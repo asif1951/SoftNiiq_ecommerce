@@ -9,12 +9,14 @@ use App\Mail\OrderUpdated;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 
 class SalesController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Order::query()->withTrashed(); // সব অর্ডার দেখাবে (soft deleted সহ)
+        // শুধু active orders (soft delete নয়) - মূল কোয়েরি
+        $query = Order::query()->whereNull('deleted_at');
 
         // Search filter
         if ($request->filled('search')) {
@@ -38,25 +40,52 @@ class SalesController extends Controller
             $query->where('payment_status', $request->payment);
         }
 
-        // Trashed filter
-        if ($request->filled('trashed')) {
-            switch ($request->trashed) {
-                case 'active':
-                    $query->whereNull('deleted_at');
-                    break;
-                case 'trashed':
-                    $query->onlyTrashed();
-                    break;
-                case 'all':
-                default:
-                    // withTrashed() already called, so show all
-                    break;
-            }
-        }
-
         // Pagination
         $perPage = $request->input('per_page', 10);
         $orders = $query->orderBy('created_at', 'desc')->paginate($perPage);
+
+        // ===== STATISTICS (Backend থেকে) =====
+        
+        // Total Active Orders (soft delete ছাড়া)
+        $totalOrders = Order::whereNull('deleted_at')->count();
+        
+        // Total Order Value (সব অর্ডারের মোট টাকা)
+        $totalOrderValue = Order::whereNull('deleted_at')->sum('total');
+        
+        // Total Pending Amount (শুধু pending payment status এর অর্ডার)
+        $totalPendingAmount = Order::whereNull('deleted_at')
+            ->where('payment_status', 'pending')
+            ->sum('total');
+        
+        // Payment Statistics (Paid & Refunded)
+        $paidTotal = Order::whereNull('deleted_at')
+            ->where('payment_status', 'paid')
+            ->sum('total');
+            
+        $refundedTotal = Order::whereNull('deleted_at')
+            ->where('payment_status', 'refunded')
+            ->sum('total');
+            
+        // Total Revenue (শুধু paid)
+        $totalRevenue = $paidTotal;
+        
+        // Payment Status Statistics
+        $paymentStats = [
+            'pending' => Order::whereNull('deleted_at')->where('payment_status', 'pending')->count(),
+            'paid' => Order::whereNull('deleted_at')->where('payment_status', 'paid')->count(),
+            'failed' => Order::whereNull('deleted_at')->where('payment_status', 'failed')->count(),
+            'refunded' => Order::whereNull('deleted_at')->where('payment_status', 'refunded')->count(),
+        ];
+        
+        // Order Status Statistics
+        $orderStats = [
+            'pending' => Order::whereNull('deleted_at')->where('order_status', 'pending')->count(),
+            'processing' => Order::whereNull('deleted_at')->where('order_status', 'processing')->count(),
+            'shipped' => Order::whereNull('deleted_at')->where('order_status', 'shipped')->count(),
+            'delivered' => Order::whereNull('deleted_at')->where('order_status', 'delivered')->count(),
+            'cancelled' => Order::whereNull('deleted_at')->where('order_status', 'cancelled')->count(),
+            'refunded' => Order::whereNull('deleted_at')->where('order_status', 'refunded')->count(),
+        ];
 
         return Inertia::render('Sales', [
             'orders' => $orders->items(),
@@ -64,13 +93,23 @@ class SalesController extends Controller
                 'search' => $request->search ?? '',
                 'status' => $request->status ?? 'all',
                 'payment' => $request->payment ?? 'all',
-                'trashed' => $request->trashed ?? 'all',
             ],
             'pagination' => [
                 'current_page' => $orders->currentPage(),
                 'last_page' => $orders->lastPage(),
                 'per_page' => $orders->perPage(),
                 'total' => $orders->total(),
+            ],
+            // Statistics data
+            'statistics' => [
+                'total_orders' => $totalOrders,
+                'total_order_value' => $totalOrderValue, // নতুন
+                'total_pending_amount' => $totalPendingAmount, // নতুন
+                'total_revenue' => $totalRevenue,
+                'paid_total' => $paidTotal,
+                'refunded_total' => $refundedTotal,
+                'payment_stats' => $paymentStats,
+                'order_stats' => $orderStats,
             ]
         ]);
     }
@@ -107,7 +146,6 @@ class SalesController extends Controller
                     Mail::to($order->email)->send(new OrderUpdated($order, $oldOrderStatus, $oldPaymentStatus));
                 }
             } catch (\Exception $e) {
-                // Log error but don't fail the request
                 \Log::error('Failed to send order update email: ' . $e->getMessage());
             }
         }
