@@ -13,13 +13,12 @@ class ProductVariant extends Model
         'color',
         'size',
         'stock_quantity',
-        'price',
-        'sku'
+        'sku',
+        'barcode'
     ];
     
     protected $casts = [
         'stock_quantity' => 'integer',
-        'price' => 'decimal:2'
     ];
     
     public function product()

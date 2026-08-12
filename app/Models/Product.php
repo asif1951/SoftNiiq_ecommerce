@@ -15,6 +15,8 @@ class Product extends Model
         'product_name',
         'category',
         'price',
+        'cost_price',
+        'profit_margin',
         'discount_percent',
         'final_price',
         'short_description',
@@ -25,6 +27,7 @@ class Product extends Model
         'size',
         'return_policy',
         'barcode',
+        'sku',
         'sold_count',
         'revenue',
         'rating',
@@ -32,11 +35,12 @@ class Product extends Model
         'status',
         'featured',
         'reorder_level',
-         'status',
     ];
     
     protected $casts = [
         'price' => 'decimal:2',
+        'cost_price' => 'decimal:2',
+        'profit_margin' => 'decimal:2',
         'discount_percent' => 'decimal:2',
         'final_price' => 'decimal:2',
         'stock_quantity' => 'integer',
@@ -50,46 +54,41 @@ class Product extends Model
     
     // ============= RELATIONSHIPS =============
     
-    // Relationship with Category - Using category (foreign key) to id (primary key)
     public function categoryInfo()
-{
-    return $this->belongsTo(Category::class, 'category', 'id');
-}
+    {
+        return $this->belongsTo(Category::class, 'category', 'id');
+    }
 
-public function brandInfo()
-{
-    return $this->belongsTo(Brand::class, 'brand', 'id');
-}
+    public function brandInfo()
+    {
+        return $this->belongsTo(Brand::class, 'brand', 'id');
+    }
+    
     public function category()
     {
         return $this->belongsTo(Category::class, 'category', 'id');
     }
     
-    // Relationship with Brand
     public function brand()
     {
         return $this->belongsTo(Brand::class, 'brand', 'id');
     }
     
-    // Relationship with Product Images
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('order', 'asc');
     }
     
-    // Relationship with Product Variants
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);
     }
     
-    // Relationship with Main Image
     public function mainImage(): HasOne
     {
         return $this->hasOne(ProductImage::class)->where('is_main', true);
     }
     
-    // Relationship with Reviews
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
@@ -97,7 +96,6 @@ public function brandInfo()
     
     // ============= ACCESSORS =============
     
-    // Accessor for main image URL
     public function getMainImageUrlAttribute()
     {
         $mainImage = $this->images()->where('is_main', true)->first();
@@ -113,19 +111,72 @@ public function brandInfo()
         return null;
     }
     
-    // Accessor for formatted price
     public function getFormattedPriceAttribute()
     {
         return '৳' . number_format($this->price, 2);
     }
     
-    // Accessor for formatted final price
     public function getFormattedFinalPriceAttribute()
     {
         return '৳' . number_format($this->final_price, 2);
     }
     
-    // Accessor for stock status
+    public function getFormattedCostPriceAttribute()
+    {
+        if ($this->cost_price) {
+            return '৳' . number_format($this->cost_price, 2);
+        }
+        return null;
+    }
+    
+    /**
+     * ✅ সঠিক Profit Amount (Discount দেওয়ার পর)
+     * 
+     * উদাহরণ:
+     * Cost Price: 400
+     * Selling Price: 600
+     * Discount: 5% = 30
+     * Final Price: 570
+     * Profit: 570 - 400 = 170
+     */
+    public function getProfitAmountAttribute()
+    {
+        if ($this->cost_price && $this->final_price) {
+            return $this->final_price - $this->cost_price;
+        }
+        return 0;
+    }
+    
+    /**
+     * ✅ সঠিক Profit Margin Percentage (Discount দেওয়ার পর)
+     * 
+     * উদাহরণ:
+     * Cost Price: 400
+     * Final Price: 570
+     * Profit: 170
+     * Margin: (170 / 400) * 100 = 42.5%
+     */
+    public function getProfitMarginPercentageAttribute()
+    {
+        if ($this->cost_price && $this->cost_price > 0 && $this->final_price) {
+            $profit = $this->final_price - $this->cost_price;
+            return ($profit / $this->cost_price) * 100;
+        }
+        return 0;
+    }
+    
+    /**
+     * ✅ Final Price Calculate (Selling Price - Discount)
+     */
+    public function getCalculatedFinalPriceAttribute()
+    {
+        if ($this->discount_percent > 0) {
+            $discountAmount = ($this->price * $this->discount_percent) / 100;
+            return $this->price - $discountAmount;
+        }
+        return $this->price;
+    }
+    
     public function getStockStatusAttribute()
     {
         $stock = (int) ($this->stock_quantity ?? 0);
@@ -137,7 +188,6 @@ public function brandInfo()
         return 'In Stock';
     }
     
-    // Accessor for stock status color
     public function getStockStatusColorAttribute()
     {
         $stock = (int) ($this->stock_quantity ?? 0);
@@ -149,119 +199,179 @@ public function brandInfo()
         return 'green';
     }
     
-    // Accessor for discount percentage
     public function getDiscountPercentageAttribute()
     {
         return (float) ($this->discount_percent ?? 0);
     }
     
-    // Accessor for average rating
     public function getAverageRatingAttribute()
-{
-    return \App\Models\Review::getAverageRating($this->id);
-}
+    {
+        return \App\Models\Review::getAverageRating($this->id);
+    }
     
-    // Accessor for total reviews
     public function getTotalReviewsAttribute()
-{
-    return \App\Models\Review::getTotalReviews($this->id);
-}
+    {
+        return \App\Models\Review::getTotalReviews($this->id);
+    }
     
     // ============= SCOPES =============
     
-    // Scope for active products
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
     }
     
-    // Scope for featured products
     public function scopeFeatured($query)
     {
         return $query->where('featured', true);
     }
     
-    // Scope for in-stock products
     public function scopeInStock($query)
     {
         return $query->where('stock_quantity', '>', 0);
     }
     
-    // Scope for low stock products
     public function scopeLowStock($query)
     {
         return $query->where('stock_quantity', '<', 10)->where('stock_quantity', '>', 0);
     }
     
-    // Scope for out of stock products
     public function scopeOutOfStock($query)
     {
         return $query->where('stock_quantity', '<=', 0);
     }
     
-    // Scope for products with discount
     public function scopeDiscounted($query)
     {
         return $query->where('discount_percent', '>', 0);
     }
     
+    public function scopeProfitable($query)
+    {
+        return $query->whereRaw('final_price > cost_price');
+    }
+    
+    public function scopeHasSku($query)
+    {
+        return $query->whereNotNull('sku');
+    }
+    
     // ============= HELPERS =============
     
-    // Check if product has stock
+    public static function generateSku($productName, $categoryId = null)
+    {
+        $namePrefix = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $productName), 0, 4));
+        $categoryCode = $categoryId ? str_pad($categoryId, 2, '0', STR_PAD_LEFT) : '00';
+        $random = strtoupper(substr(uniqid(), -4));
+        $sku = $namePrefix . $categoryCode . $random;
+        
+        $count = self::where('sku', $sku)->count();
+        if ($count > 0) {
+            return self::generateSku($productName, $categoryId);
+        }
+        
+        return $sku;
+    }
+    
+    public static function validateSku($sku, $excludeId = null)
+    {
+        $query = self::where('sku', $sku);
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+        return !$query->exists();
+    }
+    
+    /**
+     * ✅ Calculate Final Price with Discount
+     */
+    public function calculateFinalPrice()
+    {
+        if ($this->discount_percent > 0) {
+            $discountAmount = ($this->price * $this->discount_percent) / 100;
+            return $this->price - $discountAmount;
+        }
+        return $this->price;
+    }
+    
+    /**
+     * ✅ Calculate Profit Margin (Discount দেওয়ার পর)
+     */
+    public function calculateProfitMargin()
+    {
+        $finalPrice = $this->calculateFinalPrice();
+        if ($this->cost_price && $this->cost_price > 0 && $finalPrice) {
+            $profit = $finalPrice - $this->cost_price;
+            return ($profit / $this->cost_price) * 100;
+        }
+        return 0;
+    }
+    
+    /**
+     * ✅ Update Final Price and Profit Margin
+     */
+    public function updatePricing()
+    {
+        $this->final_price = $this->calculateFinalPrice();
+        $this->profit_margin = $this->calculateProfitMargin();
+        $this->save();
+    }
+    
     public function hasStock($quantity = 1): bool
     {
         return ($this->stock_quantity ?? 0) >= $quantity;
     }
     
-    // Decrease stock
     public function decreaseStock($quantity = 1): void
     {
         $this->decrement('stock_quantity', $quantity);
     }
     
-    // Increase stock
     public function increaseStock($quantity = 1): void
     {
         $this->increment('stock_quantity', $quantity);
     }
     
-    // Get final price
     public function getFinalPrice()
     {
         return $this->final_price ?? $this->price;
     }
     
-    // Increment sold count
     public function incrementSoldCount($quantity = 1)
     {
         $this->increment('sold_count', $quantity);
     }
     
-    // Add revenue
     public function addRevenue($amount)
     {
         $this->increment('revenue', $amount);
     }
     
-    // Check if product has discount
     public function hasDiscount(): bool
     {
         return ($this->discount_percent ?? 0) > 0;
     }
     
-    // Check if product is featured
     public function isFeatured(): bool
     {
         return (bool) ($this->featured ?? false);
     }
     
+    /**
+     * ✅ Check if product has profit after discount
+     */
+    public function hasProfit(): bool
+    {
+        return $this->cost_price && $this->final_price > $this->cost_price;
+    }
+    
     // ============= SEARCH =============
     
-    // Search products
     public static function search($keyword)
     {
         return self::where('product_name', 'LIKE', "%{$keyword}%")
             ->orWhere('barcode', 'LIKE', "%{$keyword}%")
+            ->orWhere('sku', 'LIKE', "%{$keyword}%")
             ->orWhere('short_description', 'LIKE', "%{$keyword}%")
             ->orWhere('long_description', 'LIKE', "%{$keyword}%");
     }

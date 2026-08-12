@@ -186,118 +186,142 @@ class ReportController extends Controller
     }
 
     // ============= SALES REPORT =============
-    public function sales(Request $request)
-    {
-        $dateRange = $request->date_range ?? 'this_month';
-        $status = $request->status ?? 'all';
-        $paymentMethod = $request->payment_method ?? 'all';
-        $search = $request->search ?? '';
-        $chartView = $request->chart_view ?? 'monthly';
-        
-        $ordersQuery = Order::withTrashed();
-        
-        if ($dateRange && $dateRange !== 'all' && $dateRange !== 'custom') {
-            $dateFilter = $this->getDateFilter($dateRange);
-            if ($dateFilter) {
-                $ordersQuery->whereBetween('created_at', $dateFilter);
-            }
+public function sales(Request $request)
+{
+    $dateRange = $request->date_range ?? 'this_month';
+    $status = $request->status ?? 'all';
+    $paymentMethod = $request->payment_method ?? 'all';
+    $search = $request->search ?? '';
+    $chartView = $request->chart_view ?? 'monthly';
+    
+    $ordersQuery = Order::query();
+    
+    if ($dateRange && $dateRange !== 'all' && $dateRange !== 'custom') {
+        $dateFilter = $this->getDateFilter($dateRange);
+        if ($dateFilter) {
+            $ordersQuery->whereBetween('created_at', $dateFilter);
         }
-        
-        if ($status !== 'all') {
-            $ordersQuery->where('order_status', $status);
-        }
-        
-        if ($paymentMethod !== 'all') {
-            $ordersQuery->where('payment_method', $paymentMethod);
-        }
-        
-        if ($search) {
-            $ordersQuery->where(function($q) use ($search) {
-                $q->where('order_number', 'LIKE', "%{$search}%")
-                  ->orWhere('full_name', 'LIKE', "%{$search}%")
-                  ->orWhere('email', 'LIKE', "%{$search}%")
-                  ->orWhere('phone', 'LIKE', "%{$search}%");
-            });
-        }
-        
-        $statsQuery = Order::withTrashed();
-        
-        if ($status !== 'all') {
-            $statsQuery->where('order_status', $status);
-        }
-        if ($paymentMethod !== 'all') {
-            $statsQuery->where('payment_method', $paymentMethod);
-        }
-        if ($search) {
-            $statsQuery->where(function($q) use ($search) {
-                $q->where('order_number', 'LIKE', "%{$search}%")
-                  ->orWhere('full_name', 'LIKE', "%{$search}%")
-                  ->orWhere('email', 'LIKE', "%{$search}%")
-                  ->orWhere('phone', 'LIKE', "%{$search}%");
-            });
-        }
-        
-        $totalRevenue = (float) $statsQuery->sum('total') ?? 0;
-        $totalOrders = (int) $statsQuery->count();
-        $averageOrder = $totalOrders > 0 ? (float) ($totalRevenue / $totalOrders) : 0;
-        $netRevenue = (float) $statsQuery->sum(DB::raw('total - shipping')) ?? 0;
-        
-        $orders = $ordersQuery->latest('created_at')
-            ->paginate(10)
-            ->through(function ($order) {
-                return [
-                    'id' => $order->order_number ?? '#ORD-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
-                    'customer' => $order->full_name ?? 'Guest',
-                    'email' => $order->email ?? 'N/A',
-                    'items' => (int) ($order->total_items ?? 0),
-                    'payment_method' => $order->payment_method ?? 'Cash',
-                    'amount' => (float) ($order->total ?? 0),
-                    'status' => $order->order_status ?? 'pending',
-                    'date' => $order->created_at ? $order->created_at->format('Y-m-d H:i') : date('Y-m-d H:i'),
-                    'deleted_at' => $order->deleted_at ? true : false,
-                ];
-            });
-        
-        $chartData = $this->getChartData($chartView, $dateRange, $status, $paymentMethod, $search);
-        
-        $paymentMethods = Order::withTrashed()
-            ->select('payment_method')
-            ->distinct()
-            ->whereNotNull('payment_method')
-            ->pluck('payment_method')
-            ->toArray();
-        
-        $statuses = Order::withTrashed()
-            ->select('order_status')
-            ->distinct()
-            ->whereNotNull('order_status')
-            ->pluck('order_status')
-            ->toArray();
-
-        return Inertia::render('SalesReport', [
-            'stats' => [
-                'total_revenue' => $totalRevenue,
-                'total_orders' => $totalOrders,
-                'average_order' => $averageOrder,
-                'net_revenue' => $netRevenue,
-                'total_refund' => 0,
-            ],
-            'orders' => $orders,
-            'chartData' => $chartData,
-            'filters' => [
-                'date_range' => $dateRange,
-                'status' => $status,
-                'payment_method' => $paymentMethod,
-                'search' => $search,
-                'chart_view' => $chartView,
-            ],
-            'paymentMethods' => $paymentMethods,
-            'statuses' => $statuses,
-            // ========== লোগো এবং স্টোর নাম যোগ করুন ==========
-            'storeLogo' => $this->getStoreLogo(),
-            'storeName' => $this->getStoreName(),
-        ]);
     }
+    
+    if ($status !== 'all') {
+        $ordersQuery->where('order_status', $status);
+    }
+    
+    if ($paymentMethod !== 'all') {
+        $ordersQuery->where('payment_method', $paymentMethod);
+    }
+    
+    if ($search) {
+        $ordersQuery->where(function($q) use ($search) {
+            $q->where('order_number', 'LIKE', "%{$search}%")
+              ->orWhere('full_name', 'LIKE', "%{$search}%")
+              ->orWhere('email', 'LIKE', "%{$search}%")
+              ->orWhere('phone', 'LIKE', "%{$search}%");
+        });
+    }
+    
+    // ========== REVENUE CALCULATION ==========
+    $statsQuery = Order::query();
+    
+    if ($dateRange && $dateRange !== 'all' && $dateRange !== 'custom') {
+        $dateFilter = $this->getDateFilter($dateRange);
+        if ($dateFilter) {
+            $statsQuery->whereBetween('created_at', $dateFilter);
+        }
+    }
+    
+    if ($status !== 'all') {
+        $statsQuery->where('order_status', $status);
+    }
+    if ($paymentMethod !== 'all') {
+        $statsQuery->where('payment_method', $paymentMethod);
+    }
+    if ($search) {
+        $statsQuery->where(function($q) use ($search) {
+            $q->where('order_number', 'LIKE', "%{$search}%")
+              ->orWhere('full_name', 'LIKE', "%{$search}%")
+              ->orWhere('email', 'LIKE', "%{$search}%")
+              ->orWhere('phone', 'LIKE', "%{$search}%");
+        });
+    }
+    
+    // ========================================
+    // শুধুমাত্র payment_status = 'paid' অর্ডারের sum নিন
+    // ========================================
+    $totalRevenue = (float) (clone $statsQuery)
+        ->where('payment_status', 'paid')
+        ->sum('total') ?? 0;
+    
+    // Refunded amount (শুধু রেফারেন্সের জন্য, আলাদা করে minus করবেন না)
+    $refundedRevenue = (float) (clone $statsQuery)
+        ->whereIn('payment_status', ['refunded', 'cancelled'])
+        ->sum('total') ?? 0;
+    
+    // Total Orders (সব অর্ডার)
+    $totalOrders = (int) $statsQuery->count();
+    $averageOrder = $totalOrders > 0 ? (float) ($totalRevenue / $totalOrders) : 0;
+    
+    // Net Revenue (শুধুমাত্র paid অর্ডারের total - shipping)
+    $netRevenue = (float) (clone $statsQuery)
+        ->where('payment_status', 'paid')
+        ->sum(DB::raw('total - shipping')) ?? 0;
+    
+    // ========== GET ORDERS FOR TABLE ==========
+    $orders = $ordersQuery->latest('created_at')
+        ->paginate(10)
+        ->through(function ($order) {
+            return [
+                'id' => $order->order_number ?? '#ORD-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
+                'customer' => $order->full_name ?? 'Guest',
+                'email' => $order->email ?? 'N/A',
+                'items' => (int) ($order->total_items ?? 0),
+                'payment_method' => $order->payment_method ?? 'Cash',
+                'payment_status' => $order->payment_status ?? 'pending',
+                'amount' => (float) ($order->total ?? 0),
+                'status' => $order->order_status ?? 'pending',
+                'date' => $order->created_at ? $order->created_at->format('Y-m-d H:i') : date('Y-m-d H:i'),
+            ];
+        });
+    
+    $chartData = $this->getChartData($chartView, $dateRange, $status, $paymentMethod, $search);
+    
+    $paymentMethods = Order::query()
+        ->select('payment_method')
+        ->distinct()
+        ->whereNotNull('payment_method')
+        ->pluck('payment_method')
+        ->toArray();
+    
+    $statuses = Order::query()
+        ->select('order_status')
+        ->distinct()
+        ->whereNotNull('order_status')
+        ->pluck('order_status')
+        ->toArray();
+
+    return Inertia::render('SalesReport', [
+        'stats' => [
+            'total_revenue' => $totalRevenue,
+            'total_orders' => $totalOrders,
+            'average_order' => $averageOrder,
+            'net_revenue' => $netRevenue,
+            'total_refund' => $refundedRevenue,
+        ],
+        'orders' => $orders,
+        'chartData' => $chartData,
+        'filters' => [
+            'date_range' => $dateRange,
+            'status' => $status,
+            'payment_method' => $paymentMethod,
+            'search' => $search,
+            'chart_view' => $chartView,
+        ],
+        'paymentMethods' => $paymentMethods,
+        'statuses' => $statuses,
+        'storeLogo' => $this->getStoreLogo(),
+        'storeName' => $this->getStoreName(),
+    ]);
+}
 
     // ============= PRINT SALES REPORT =============
     public function printSalesReport(Request $request)
@@ -308,7 +332,7 @@ class ReportController extends Controller
         $search = $request->search ?? '';
         $chartView = $request->chart_view ?? 'monthly';
         
-        $ordersQuery = Order::withTrashed();
+        $ordersQuery = Order::query();
         
         if ($dateRange && $dateRange !== 'all' && $dateRange !== 'custom') {
             $dateFilter = $this->getDateFilter($dateRange);
@@ -334,7 +358,7 @@ class ReportController extends Controller
             });
         }
         
-        $statsQuery = Order::withTrashed();
+        $statsQuery = Order::query();
         
         if ($status !== 'all') {
             $statsQuery->where('order_status', $status);
@@ -404,7 +428,7 @@ class ReportController extends Controller
         $paymentStatus = $request->payment_status ?? 'all';
         $perPage = $request->per_page ?? 10;
         
-        $query = Order::withTrashed();
+        $query = Order::query();
         
         if ($search) {
             $query->where(function($q) use ($search) {
@@ -463,14 +487,14 @@ class ReportController extends Controller
                 ];
             });
 
-        $dbStatuses = Order::withTrashed()
+        $dbStatuses = Order::query()
             ->select('order_status')
             ->distinct()
             ->whereNotNull('order_status')
             ->pluck('order_status')
             ->toArray();
         
-        $dbPaymentMethods = Order::withTrashed()
+        $dbPaymentMethods = Order::query()
             ->select('payment_method')
             ->distinct()
             ->whereNotNull('payment_method')
@@ -502,7 +526,7 @@ class ReportController extends Controller
     // ============= PRINT ORDER REPORT =============
     public function printOrderReport(Request $request)
     {
-        $query = Order::withTrashed();
+        $query = Order::query();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -575,8 +599,7 @@ class ReportController extends Controller
     {
         $format = $request->format ?? 'pdf';
 
-        $query = Order::withTrashed();
-
+        $query = Order::query();
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
@@ -752,7 +775,7 @@ class ReportController extends Controller
             }
         }
         
-        $orders = Order::withTrashed()->get();
+        $orders = Order::query()->get();
         
         $productSales = [];
         foreach ($orders as $order) {
@@ -911,7 +934,7 @@ class ReportController extends Controller
             }
         }
         
-        $orders = Order::withTrashed()->get();
+        $orders = Order::query()->get();
         
         $productSales = [];
         foreach ($orders as $order) {
@@ -1485,142 +1508,208 @@ class ReportController extends Controller
         return view('reports.customer-print', $data);
     }
 
-    // ============= PAYMENT REPORT =============
-    public function payments(Request $request)
-    {
-        $search = $request->search ?? '';
-        $paymentMethod = $request->payment_method ?? 'all';
-        $paymentStatus = $request->payment_status ?? 'all';
-        $dateRange = $request->date_range ?? 'all';
-        $sortBy = $request->sort_by ?? 'created_at';
-        $sortOrder = $request->sort_order ?? 'desc';
-        $perPage = $request->per_page ?? 10;
-        
-        $query = Order::withTrashed();
-        
-        if ($search) {
-            $query->where(function($q) use ($search) {
-                $q->where('order_number', 'LIKE', "%{$search}%")
-                  ->orWhere('full_name', 'LIKE', "%{$search}%")
-                  ->orWhere('email', 'LIKE', "%{$search}%")
-                  ->orWhere('phone', 'LIKE', "%{$search}%");
-            });
-        }
-        
-        if ($paymentMethod !== 'all') {
-            $query->where('payment_method', $paymentMethod);
-        }
-        
-        if ($paymentStatus !== 'all') {
-            $query->where('payment_status', $paymentStatus);
-        }
-        
-        if ($dateRange && $dateRange !== 'all') {
-            $dateFilter = $this->getDateFilter($dateRange);
-            if ($dateFilter) {
-                $query->whereBetween('created_at', $dateFilter);
-            }
-        }
-        
-        $validSortColumns = ['created_at', 'total', 'order_number', 'full_name'];
-        if (in_array($sortBy, $validSortColumns)) {
-            $query->orderBy($sortBy, $sortOrder);
-        } else {
-            $query->orderBy('created_at', 'desc');
-        }
-        
-        $totalRevenue = Order::sum('total') ?? 0;
-        $totalPaid = Order::where('payment_status', 'paid')->sum('total') ?? 0;
-        $pendingPayment = Order::where('payment_status', 'pending')->sum('total') ?? 0;
-        $failedPayments = Order::where('payment_status', 'failed')->count();
-        $codOrders = Order::where('payment_method', 'cash_on_delivery')->count();
-        $codCollection = Order::where('payment_method', 'cash_on_delivery')->sum('total') ?? 0;
-        $onlinePayments = Order::where('payment_method', '!=', 'cash_on_delivery')
-            ->whereNotNull('payment_method')
-            ->count();
-        $onlineAmount = Order::where('payment_method', '!=', 'cash_on_delivery')
-            ->whereNotNull('payment_method')
-            ->sum('total') ?? 0;
-        
-        $stats = [
-            'total_revenue' => $totalRevenue,
-            'total_paid' => $totalPaid,
-            'pending_payment' => $pendingPayment,
-            'cod_orders' => $codOrders,
-            'cod_collection' => $codCollection,
-            'online_payments' => $onlinePayments,
-            'online_amount' => $onlineAmount,
-            'failed_payments' => $failedPayments,
-        ];
-        
-        $payments = $query->paginate($perPage)
-            ->through(function ($order) {
-                $invoice = 'INV-' . str_pad((string) $order->id, 6, '0', STR_PAD_LEFT);
-                
-                $transactionId = '—';
-                if ($order->payment_method === 'bkash' && $order->bkash_transaction_id) {
-                    $transactionId = 'BKSH-' . substr($order->bkash_transaction_id, -8);
-                } elseif ($order->payment_method === 'nagad' && $order->bkash_transaction_id) {
-                    $transactionId = 'NGD-' . substr($order->bkash_transaction_id, -8);
-                } elseif ($order->payment_method === 'sslcommerz' && $order->bkash_transaction_id) {
-                    $transactionId = 'SSL-' . substr($order->bkash_transaction_id, -8);
-                } elseif ($order->payment_method !== 'cash_on_delivery' && $order->bkash_transaction_id) {
-                    $transactionId = 'TXN-' . substr($order->bkash_transaction_id, -8);
-                }
-                
-                $methodLabels = [
-                    'cash_on_delivery' => 'Cash on Delivery',
-                    'bkash' => 'bKash',
-                    'nagad' => 'Nagad',
-                    'sslcommerz' => 'SSLCommerz',
-                    'stripe' => 'Stripe',
-                    'paypal' => 'PayPal',
-                ];
-                
-                return [
-                    'id' => $order->id,
-                    'invoice' => $invoice,
-                    'order_id' => $order->order_number ?? '#ORD-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
-                    'customer' => $order->full_name ?? 'Guest',
-                    'method' => $order->payment_method ?? 'cash_on_delivery',
-                    'method_label' => $methodLabels[$order->payment_method] ?? $order->payment_method,
-                    'transaction_id' => $transactionId,
-                    'amount' => (float) ($order->total ?? 0),
-                    'status' => $order->payment_status ?? 'pending',
-                    'date' => $order->created_at ? $order->created_at->format('d M Y, h:i A') : date('d M Y, h:i A'),
-                ];
-            });
-
-        $paymentMethods = Order::select('payment_method')
-            ->distinct()
-            ->whereNotNull('payment_method')
-            ->pluck('payment_method')
-            ->toArray();
-        
-        $paymentStatuses = Order::select('payment_status')
-            ->distinct()
-            ->whereNotNull('payment_status')
-            ->pluck('payment_status')
-            ->toArray();
-
-        return Inertia::render('PaymentReport', [
-            'payments' => $payments,
-            'stats' => $stats,
-            'filters' => [
-                'search' => $search,
-                'payment_method' => $paymentMethod,
-                'payment_status' => $paymentStatus,
-                'date_range' => $dateRange,
-                'sort_by' => $sortBy,
-                'sort_order' => $sortOrder,
-            ],
-            'paymentMethods' => $paymentMethods,
-            'paymentStatuses' => $paymentStatuses,
-            // ========== লোগো এবং স্টোর নাম যোগ করুন ==========
-            'storeLogo' => $this->getStoreLogo(),
-            'storeName' => $this->getStoreName(),
-        ]);
+   // ============= PAYMENT REPORT =============
+public function payments(Request $request)
+{
+    $search = $request->search ?? '';
+    $paymentMethod = $request->payment_method ?? 'all';
+    $paymentStatus = $request->payment_status ?? 'all';
+    $dateRange = $request->date_range ?? 'all';
+    $sortBy = $request->sort_by ?? 'created_at';
+    $sortOrder = $request->sort_order ?? 'desc';
+    $perPage = $request->per_page ?? 10;
+    
+    $query = Order::query();
+    
+    if ($search) {
+        $query->where(function($q) use ($search) {
+            $q->where('order_number', 'LIKE', "%{$search}%")
+              ->orWhere('full_name', 'LIKE', "%{$search}%")
+              ->orWhere('email', 'LIKE', "%{$search}%")
+              ->orWhere('phone', 'LIKE', "%{$search}%");
+        });
     }
+    
+    if ($paymentMethod !== 'all') {
+        $query->where('payment_method', $paymentMethod);
+    }
+    
+    if ($paymentStatus !== 'all') {
+        $query->where('payment_status', $paymentStatus);
+    }
+    
+    if ($dateRange && $dateRange !== 'all') {
+        $dateFilter = $this->getDateFilter($dateRange);
+        if ($dateFilter) {
+            $query->whereBetween('created_at', $dateFilter);
+        }
+    }
+    
+    $validSortColumns = ['created_at', 'total', 'order_number', 'full_name'];
+    if (in_array($sortBy, $validSortColumns)) {
+        $query->orderBy($sortBy, $sortOrder);
+    } else {
+        $query->orderBy('created_at', 'desc');
+    }
+    
+    // ========== STATS QUERY ==========
+    $statsQuery = Order::query();
+    
+    if ($search) {
+        $statsQuery->where(function($q) use ($search) {
+            $q->where('order_number', 'LIKE', "%{$search}%")
+              ->orWhere('full_name', 'LIKE', "%{$search}%")
+              ->orWhere('email', 'LIKE', "%{$search}%")
+              ->orWhere('phone', 'LIKE', "%{$search}%");
+        });
+    }
+    
+    if ($paymentMethod !== 'all') {
+        $statsQuery->where('payment_method', $paymentMethod);
+    }
+    
+    if ($paymentStatus !== 'all') {
+        $statsQuery->where('payment_status', $paymentStatus);
+    }
+    
+    if ($dateRange && $dateRange !== 'all') {
+        $dateFilter = $this->getDateFilter($dateRange);
+        if ($dateFilter) {
+            $statsQuery->whereBetween('created_at', $dateFilter);
+        }
+    }
+    
+    // ========================================
+    // REVENUE CALCULATION (Sales Report এর মতো)
+    // ========================================
+    
+    // 1️⃣ শুধুমাত্র payment_status = 'paid' অর্ডারের sum নিন
+    $totalRevenue = (float) (clone $statsQuery)
+        ->where('payment_status', 'paid')
+        ->sum('total') ?? 0;
+    
+    // 2️⃣ Refunded amount (শুধু রেফারেন্সের জন্য, আলাদা করে minus করবেন না)
+    $refundedRevenue = (float) (clone $statsQuery)
+        ->whereIn('payment_status', ['refunded', 'cancelled'])
+        ->sum('total') ?? 0;
+    
+    // Total Paid (payment_status = 'paid')
+    $totalPaid = $totalRevenue;
+    
+    // Pending Payment
+    $pendingPayment = (float) (clone $statsQuery)
+        ->where('payment_status', 'pending')
+        ->sum('total') ?? 0;
+    
+    // Failed Payments count
+    $failedPayments = (int) (clone $statsQuery)
+        ->where('payment_status', 'failed')
+        ->count();
+    
+    // COD Orders & Collection
+    $codOrders = (int) (clone $statsQuery)
+        ->where('payment_method', 'cash_on_delivery')
+        ->count();
+    
+    $codCollection = (float) (clone $statsQuery)
+        ->where('payment_method', 'cash_on_delivery')
+        ->where('payment_status', 'paid')
+        ->sum('total') ?? 0;
+    
+    // Online Payments
+    $onlinePayments = (int) (clone $statsQuery)
+        ->where('payment_method', '!=', 'cash_on_delivery')
+        ->whereNotNull('payment_method')
+        ->count();
+    
+    $onlineAmount = (float) (clone $statsQuery)
+        ->where('payment_method', '!=', 'cash_on_delivery')
+        ->whereNotNull('payment_method')
+        ->where('payment_status', 'paid')
+        ->sum('total') ?? 0;
+    
+    $stats = [
+        'total_revenue' => $totalRevenue,
+        'total_paid' => $totalPaid,
+        'pending_payment' => $pendingPayment,
+        'cod_orders' => $codOrders,
+        'cod_collection' => $codCollection,
+        'online_payments' => $onlinePayments,
+        'online_amount' => $onlineAmount,
+        'failed_payments' => $failedPayments,
+        'total_refund' => $refundedRevenue, // শুধু রেফারেন্সের জন্য
+    ];
+    
+    // ========== GET PAYMENTS FOR TABLE ==========
+    $payments = $query->paginate($perPage)
+        ->through(function ($order) {
+            $invoice = 'INV-' . str_pad((string) $order->id, 6, '0', STR_PAD_LEFT);
+            
+            $transactionId = '—';
+            if ($order->payment_method === 'bkash' && $order->bkash_transaction_id) {
+                $transactionId = 'BKSH-' . substr($order->bkash_transaction_id, -8);
+            } elseif ($order->payment_method === 'nagad' && $order->bkash_transaction_id) {
+                $transactionId = 'NGD-' . substr($order->bkash_transaction_id, -8);
+            } elseif ($order->payment_method === 'sslcommerz' && $order->bkash_transaction_id) {
+                $transactionId = 'SSL-' . substr($order->bkash_transaction_id, -8);
+            } elseif ($order->payment_method !== 'cash_on_delivery' && $order->bkash_transaction_id) {
+                $transactionId = 'TXN-' . substr($order->bkash_transaction_id, -8);
+            }
+            
+            $methodLabels = [
+                'cash_on_delivery' => 'Cash on Delivery',
+                'bkash' => 'bKash',
+                'nagad' => 'Nagad',
+                'sslcommerz' => 'SSLCommerz',
+                'stripe' => 'Stripe',
+                'paypal' => 'PayPal',
+            ];
+            
+            return [
+                'id' => $order->id,
+                'invoice' => $invoice,
+                'order_id' => $order->order_number ?? '#ORD-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
+                'customer' => $order->full_name ?? 'Guest',
+                'method' => $order->payment_method ?? 'cash_on_delivery',
+                'method_label' => $methodLabels[$order->payment_method] ?? $order->payment_method,
+                'transaction_id' => $transactionId,
+                'amount' => (float) ($order->total ?? 0),
+                'status' => $order->payment_status ?? 'pending',
+                'date' => $order->created_at ? $order->created_at->format('d M Y, h:i A') : date('d M Y, h:i A'),
+            ];
+        });
+
+    $paymentMethods = Order::query()
+        ->select('payment_method')
+        ->distinct()
+        ->whereNotNull('payment_method')
+        ->pluck('payment_method')
+        ->toArray();
+    
+    $paymentStatuses = Order::query()
+        ->select('payment_status')
+        ->distinct()
+        ->whereNotNull('payment_status')
+        ->pluck('payment_status')
+        ->toArray();
+
+    return Inertia::render('PaymentReport', [
+        'payments' => $payments,
+        'stats' => $stats,
+        'filters' => [
+            'search' => $search,
+            'payment_method' => $paymentMethod,
+            'payment_status' => $paymentStatus,
+            'date_range' => $dateRange,
+            'sort_by' => $sortBy,
+            'sort_order' => $sortOrder,
+        ],
+        'paymentMethods' => $paymentMethods,
+        'paymentStatuses' => $paymentStatuses,
+        'storeLogo' => $this->getStoreLogo(),
+        'storeName' => $this->getStoreName(),
+    ]);
+}
 
     // ============= PRINT PAYMENT REPORT =============
     public function printPaymentReport(Request $request)
@@ -1632,7 +1721,7 @@ class ReportController extends Controller
         $sortBy = $request->sort_by ?? 'created_at';
         $sortOrder = $request->sort_order ?? 'desc';
         
-        $query = Order::withTrashed();
+        $query = Order::query();
         
         if ($search) {
             $query->where(function($q) use ($search) {

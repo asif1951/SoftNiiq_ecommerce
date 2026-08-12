@@ -53,9 +53,6 @@ const props = defineProps({
 
 const page = usePage();
 
-// ========== লোগো সম্পূর্ণ রিমুভ করা হয়েছে ==========
-// const logoUrl = computed(() => { ... }) // সরানো হয়েছে
-
 // স্টোর নাম (প্রপস থেকে অথবা গ্লোবাল থেকে)
 const storeName = computed(() => {
     return props.storeName || page.props.storeName || 'Store';
@@ -86,7 +83,7 @@ const chartViewOptions = [
     { value: 'yearly', label: 'Yearly' },
 ];
 
-// Status options with icons
+// Status options with icons - Updated with refunded and paid
 const statusOptions = [
     { value: 'all', label: 'All Status' },
     { value: 'pending', label: '🟡 Pending' },
@@ -94,6 +91,8 @@ const statusOptions = [
     { value: 'shipped', label: '🟣 Shipped' },
     { value: 'delivered', label: '🟢 Delivered' },
     { value: 'cancelled', label: '🔴 Cancelled' },
+    { value: 'refunded', label: '🔵 Refunded' },
+    { value: 'paid', label: '✅ Paid' },
 ];
 
 // Payment method options
@@ -147,7 +146,7 @@ watch([dateRange, status, paymentMethod, chartView], () => {
     applyFilters();
 });
 
-// Get status badge class
+// Get status badge class - Updated with refunded and paid
 const getStatusBadge = (status) => {
     const statusMap = {
         'pending': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
@@ -156,11 +155,13 @@ const getStatusBadge = (status) => {
         'delivered': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
         'cancelled': 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
         'completed': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+        'refunded': 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+        'paid': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
     };
     return statusMap[status?.toLowerCase()] || 'bg-gray-100 text-gray-800 dark:bg-gray-700/30 dark:text-gray-400';
 };
 
-// Get status icon
+// Get status icon - Updated with refunded and paid
 const getStatusIcon = (status) => {
     const iconMap = {
         'pending': '🟡',
@@ -169,13 +170,10 @@ const getStatusIcon = (status) => {
         'delivered': '🟢',
         'cancelled': '🔴',
         'completed': '🟢',
+        'refunded': '🔵',
+        'paid': '✅',
     };
     return iconMap[status?.toLowerCase()] || '⚪';
-};
-
-// Check if order is deleted
-const isDeleted = (order) => {
-    return order.deleted_at === true;
 };
 
 // ========== EXPORT FUNCTIONS ==========
@@ -257,16 +255,13 @@ const viewOrder = (order) => {
 </script>
 
 <template>
-    <!-- ========== Head ট্যাগ - লোগো সরানো হয়েছে ========== -->
     <Head>
         <title>Sales Report - {{ storeName }}</title>
-        <!-- লোগো সম্পূর্ণ রিমুভ করা হয়েছে -->
     </Head>
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <!-- ========== লোগো img ট্যাগ সরানো হয়েছে ========== -->
                 <div>
                     <h2 class="text-xl sm:text-2xl font-bold leading-tight text-gray-800 dark:text-gray-200">
                         📈 Sales Report
@@ -309,22 +304,18 @@ const viewOrder = (order) => {
                     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 sm:p-6 border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-200">
                         <p class="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatCurrency(stats.total_revenue) }}</p>
-                        <span class="text-xs text-green-500 dark:text-green-400">↑ 12.5%</span>
                     </div>
                     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 sm:p-6 border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-200">
                         <p class="text-sm text-gray-500 dark:text-gray-400">Total Orders</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.total_orders }}</p>
-                        <span class="text-xs text-green-500 dark:text-green-400">↑ 8.3%</span>
                     </div>
                     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 sm:p-6 border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-200">
                         <p class="text-sm text-gray-500 dark:text-gray-400">Average Order</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatCurrency(stats.average_order) }}</p>
-                        <span class="text-xs text-green-500 dark:text-green-400">↑ 5.2%</span>
                     </div>
                     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 sm:p-6 border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-200">
                         <p class="text-sm text-gray-500 dark:text-gray-400">Net Revenue</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatCurrency(stats.net_revenue) }}</p>
-                        <span class="text-xs text-green-500 dark:text-green-400">↑ 9.7%</span>
                     </div>
                 </div>
 
@@ -448,11 +439,9 @@ const viewOrder = (order) => {
                                 <tbody>
                                     <tr v-if="orders.data && orders.data.length > 0" 
                                         v-for="order in orders.data" :key="order.id" 
-                                        class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition"
-                                        :class="{ 'opacity-60 bg-red-50 dark:bg-red-900/10': order.deleted_at }">
+                                        class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
                                         <td class="py-3 px-4 font-medium text-gray-900 dark:text-white">
                                             {{ order.id }}
-                                            <span v-if="order.deleted_at" class="ml-2 text-xs text-red-500 dark:text-red-400">🗑️</span>
                                         </td>
                                         <td class="py-3 px-4">
                                             <div class="text-gray-900 dark:text-white">{{ order.customer }}</div>
@@ -493,9 +482,6 @@ const viewOrder = (order) => {
                         <div v-if="orders.data && orders.data.length > 0" class="flex flex-col sm:flex-row items-center justify-between mt-4 gap-2">
                             <div class="text-sm text-gray-500 dark:text-gray-400">
                                 Showing {{ orders.from || 0 }} to {{ orders.to || 0 }} of {{ orders.total || 0 }} results
-                                <span v-if="orders.total > 0" class="ml-2 text-xs text-gray-400 dark:text-gray-500">
-                                    (including deleted orders)
-                                </span>
                             </div>
                             <div class="flex gap-2 flex-wrap justify-center">
                                 <button v-for="(link, index) in orders.links" :key="index"
@@ -520,13 +506,5 @@ const viewOrder = (order) => {
     .no-print {
         display: none !important;
     }
-}
-
-/* Row highlight for deleted orders */
-.bg-red-50 {
-    background-color: #fef2f2;
-}
-.dark .bg-red-50 {
-    background-color: rgba(239, 68, 68, 0.1);
 }
 </style>

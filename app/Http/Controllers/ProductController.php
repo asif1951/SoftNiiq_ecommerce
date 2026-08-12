@@ -9,7 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\Category;
 use App\Models\Order;
-use App\Models\Slider; // ✅ যোগ করুন
+use App\Models\Slider;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -47,6 +47,8 @@ class ProductController extends Controller
             if (!empty($searchQuery)) {
                 $query->where(function($q) use ($searchQuery) {
                     $q->where('product_name', 'like', '%' . $searchQuery . '%')
+                      ->orWhere('sku', 'like', '%' . $searchQuery . '%')  // SKU দিয়েও সার্চ
+                      ->orWhere('barcode', 'like', '%' . $searchQuery . '%')
                       ->orWhereHas('brandInfo', function($brandQuery) use ($searchQuery) {
                           $brandQuery->where('name', 'like', '%' . $searchQuery . '%');
                       })
@@ -119,6 +121,10 @@ class ProductController extends Controller
                 // Add brand name to product
                 $product->brand_name = $product->brandInfo?->name;
                 
+                // Add profit calculations
+                $product->profit_amount = $product->profit_amount;
+                $product->profit_margin_percentage = $product->profit_margin_percentage;
+                
                 return $product;
             });
 
@@ -183,7 +189,7 @@ class ProductController extends Controller
             $allCategories = Category::where('status', 'active')->orderBy('name')->get();
             $categoryTree = $this->buildCategoryTree($allCategories);
 
-            // ✅ যোগ করুন: Slider ডেটা লোড করুন
+            // Slider ডেটা লোড করুন
             $sliderSettings = Slider::getSettings();
             $heroSliders = Slider::active()
                 ->ordered()
@@ -216,7 +222,6 @@ class ProductController extends Controller
                 'featuredPagination' => $featuredPaginated['pagination'],
                 'categories' => $categoryTree,
                 
-                // ✅ যোগ করুন: heroSliders এবং sliderSettings
                 'heroSliders' => $heroSliders,
                 'sliderSettings' => [
                     'auto_play_enabled' => $sliderSettings->auto_play_enabled ?? true,
@@ -250,7 +255,6 @@ class ProductController extends Controller
                 'featuredPagination' => null,
                 'categories' => [],
                 
-                // ✅ যোগ করুন: error handling এও heroSliders এবং sliderSettings
                 'heroSliders' => [],
                 'sliderSettings' => [
                     'auto_play_enabled' => true,
@@ -370,7 +374,11 @@ class ProductController extends Controller
             $query = Product::query();
             
             if ($request->filled('search')) {
-                $query->where('product_name', 'like', '%' . $request->search . '%');
+                $query->where(function($q) use ($request) {
+                    $q->where('product_name', 'like', '%' . $request->search . '%')
+                      ->orWhere('sku', 'like', '%' . $request->search . '%')
+                      ->orWhere('barcode', 'like', '%' . $request->search . '%');
+                });
             }
             
             if ($request->filled('category')) {
@@ -429,6 +437,10 @@ class ProductController extends Controller
                 
                 $product->category_name = $product->categoryInfo?->name;
                 $product->brand_name = $product->brandInfo?->name;
+                
+                // Add profit calculations
+                $product->profit_amount = $product->profit_amount;
+                $product->profit_margin_percentage = $product->profit_margin_percentage;
             }
             
             return response()->json([
@@ -455,10 +467,27 @@ class ProductController extends Controller
                 $finalPrice = $request->price - $discountAmount;
             }
             
+            // SKU অটো-জেনারেট করুন যদি ইউজার SKU না দেয়
+            $sku = $request->sku;
+            if (empty($sku)) {
+                $sku = Product::generateSku($request->product_name, $request->category);
+            }
+            
+            // Cost Price এবং Profit Margin হিসাব করুন
+            $costPrice = $request->cost_price ?? 0;
+            $profitMargin = 0;
+            
+            if ($costPrice > 0 && $request->price > 0) {
+                $profit = $request->price - $costPrice;
+                $profitMargin = ($profit / $costPrice) * 100;
+            }
+            
             $product = Product::create([
                 'product_name' => $request->product_name,
                 'category' => $request->category,
                 'price' => $request->price,
+                'cost_price' => $costPrice,
+                'profit_margin' => $profitMargin,
                 'discount_percent' => $request->discount_percent ?? 0,
                 'short_description' => $request->short_description,
                 'long_description' => $request->long_description,
@@ -468,10 +497,11 @@ class ProductController extends Controller
                 'size' => $request->size,
                 'return_policy' => $request->return_policy,
                 'barcode' => $request->barcode,
+                'sku' => $sku,
                 'final_price' => $finalPrice
             ]);
             
-            Log::info('Product created', ['id' => $product->id]);
+            Log::info('Product created', ['id' => $product->id, 'sku' => $product->sku]);
             
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $index => $image) {
@@ -491,13 +521,17 @@ class ProductController extends Controller
                 if (is_array($variants)) {
                     foreach ($variants as $variant) {
                         if (!empty($variant['color']) || !empty($variant['size']) || !empty($variant['stock_quantity'])) {
+                            $variantSku = $variant['sku'] ?? $product->sku . '-' . ($variant['color'] ?? '') . ($variant['size'] ?? '');
+                            $variantCostPrice = $variant['cost_price'] ?? $costPrice;
+                            
                             ProductVariant::create([
                                 'product_id' => $product->id,
                                 'color' => $variant['color'] ?? null,
                                 'size' => $variant['size'] ?? null,
                                 'stock_quantity' => $variant['stock_quantity'] ?? 0,
                                 'price' => $variant['price'] ?? $product->price,
-                                'sku' => $variant['sku'] ?? null
+                                'cost_price' => $variantCostPrice,
+                                'sku' => $variantSku
                             ]);
                         }
                     }
@@ -534,10 +568,27 @@ class ProductController extends Controller
                 $finalPrice = $request->price - $discountAmount;
             }
             
+            // SKU অটো-জেনারেট করুন যদি ইউজার SKU না দেয়
+            $sku = $request->sku;
+            if (empty($sku)) {
+                $sku = Product::generateSku($request->product_name, $request->category);
+            }
+            
+            // Cost Price এবং Profit Margin হিসাব করুন
+            $costPrice = $request->cost_price ?? 0;
+            $profitMargin = 0;
+            
+            if ($costPrice > 0 && $request->price > 0) {
+                $profit = $request->price - $costPrice;
+                $profitMargin = ($profit / $costPrice) * 100;
+            }
+            
             $product->update([
                 'product_name' => $request->product_name,
                 'category' => $request->category,
                 'price' => $request->price,
+                'cost_price' => $costPrice,
+                'profit_margin' => $profitMargin,
                 'discount_percent' => $request->discount_percent ?? 0,
                 'short_description' => $request->short_description,
                 'long_description' => $request->long_description,
@@ -547,6 +598,7 @@ class ProductController extends Controller
                 'size' => $request->size,
                 'return_policy' => $request->return_policy,
                 'barcode' => $request->barcode,
+                'sku' => $sku,
                 'final_price' => $finalPrice
             ]);
             
@@ -588,13 +640,17 @@ class ProductController extends Controller
                 if (is_array($variants)) {
                     foreach ($variants as $variant) {
                         if (!empty($variant['color']) || !empty($variant['size']) || !empty($variant['stock_quantity'])) {
+                            $variantSku = $variant['sku'] ?? $product->sku . '-' . ($variant['color'] ?? '') . ($variant['size'] ?? '');
+                            $variantCostPrice = $variant['cost_price'] ?? $costPrice;
+                            
                             ProductVariant::create([
                                 'product_id' => $product->id,
                                 'color' => $variant['color'] ?? null,
                                 'size' => $variant['size'] ?? null,
                                 'stock_quantity' => $variant['stock_quantity'] ?? 0,
                                 'price' => $variant['price'] ?? $product->price,
-                                'sku' => $variant['sku'] ?? null
+                                'cost_price' => $variantCostPrice,
+                                'sku' => $variantSku
                             ]);
                         }
                     }
