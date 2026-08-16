@@ -182,13 +182,23 @@ const formatDate = (date) => {
     });
 };
 
-// Get product names from items JSON
+// Get product names from items JSON with color and size
 const getProductNames = (items) => {
     if (!items) return 'N/A';
     try {
         const parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
         if (Array.isArray(parsedItems) && parsedItems.length > 0) {
-            return parsedItems.map(item => item.product_name || 'Product').join(', ');
+            return parsedItems.map(item => {
+                let name = item.product_name || 'Product';
+                // ✅ Color এবং Size যোগ করুন
+                if (item.color || item.size) {
+                    const details = [];
+                    if (item.color) details.push(`🎨${item.color}`);
+                    if (item.size) details.push(`📏${item.size}`);
+                    name += ` (${details.join(' | ')})`;
+                }
+                return name;
+            }).join(', ');
         }
         return 'N/A';
     } catch (e) {
@@ -538,6 +548,15 @@ const restoreOrder = () => {
     });
 };
 
+// ✅ Items থেকে color এবং size বের করার ফাংশন
+const getItemColor = (item) => {
+    return item?.color || 'N/A';
+};
+
+const getItemSize = (item) => {
+    return item?.size || 'N/A';
+};
+
 onMounted(() => {
     updateFavicon(); // Update favicon on mount
 });
@@ -549,7 +568,6 @@ watch(storeLogo, () => {
 </script>
 
 <template>
-
     <Head :title="'Sales Dashboard | ' + storeName" />
 
     <AuthenticatedLayout>
@@ -623,162 +641,152 @@ watch(storeLogo, () => {
             <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 min-w-0">
 
                 <!-- ===== STATISTICS CARDS - Responsive 3x2 Layout ===== -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-6">
 
-    <!-- Total Orders -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-blue-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Total Orders
-                </p>
-                <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-white mt-1">
-                    {{ totalOrders }}
-                </p>
-            </div>
+                    <!-- Total Orders -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-blue-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Total Orders
+                                </p>
+                                <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 dark:text-white mt-1">
+                                    {{ totalOrders }}
+                                </p>
+                            </div>
 
-            <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
+                            <div class="bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
+                    <!-- Total Order Value -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-indigo-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Total Order Value
+                                </p>
+                                <p class="text-lg sm:text-xl md:text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 whitespace-nowrap">
+                                    {{ formatCurrency(totalOrderValue) }}
+                                </p>
+                            </div>
 
-    <!-- Total Order Value -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-indigo-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Total Order Value
-                </p>
-                <p class="text-lg sm:text-xl md:text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 whitespace-nowrap">
-                    {{ formatCurrency(totalOrderValue) }}
-                </p>
-            </div>
+                            <div class="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
+                    <!-- Pending Amount -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-yellow-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Pending Amount
+                                </p>
+                                <p class="text-lg sm:text-xl md:text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1 whitespace-nowrap">
+                                    {{ formatCurrency(totalPendingAmount) }}
+                                </p>
+                            </div>
 
+                            <div class="bg-gradient-to-r from-yellow-500 to-amber-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 3 3 2 3 0 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
-    <!-- Pending Amount -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-yellow-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Pending Amount
-                </p>
-                <p class="text-lg sm:text-xl md:text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1 whitespace-nowrap">
-                    {{ formatCurrency(totalPendingAmount) }}
-                </p>
-            </div>
+                    <!-- Total Revenue -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-purple-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Total Revenue
+                                </p>
+                                <p class="text-lg sm:text-xl md:text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1 whitespace-nowrap">
+                                    {{ formatCurrency(totalRevenue) }}
+                                </p>
+                            </div>
 
-            <div class="bg-gradient-to-r from-yellow-500 to-amber-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 3 3 2 3 0 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
+                            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
+                    <!-- Paid Total -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-emerald-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Paid Total
+                                </p>
+                                <p class="text-lg sm:text-xl md:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 whitespace-nowrap">
+                                    {{ formatCurrency(paidTotal) }}
+                                </p>
+                            </div>
 
-    <!-- Total Revenue -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-purple-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Total Revenue
-                </p>
-                <p class="text-lg sm:text-xl md:text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1 whitespace-nowrap">
-                    {{ formatCurrency(totalRevenue) }}
-                </p>
-            </div>
+                            <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 3 3 2 3 0 3 2-1.343 2-3 2m0-8c1.11 0 2.08 0.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
+                    <!-- Refunded Total -->
+                    <div
+                        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-rose-500">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                    Refunded Total
+                                </p>
+                                <p class="text-lg sm:text-xl md:text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 whitespace-nowrap">
+                                    {{ formatCurrency(refundedTotal) }}
+                                </p>
+                            </div>
 
-
-    <!-- Paid Total -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-emerald-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Paid Total
-                </p>
-                <p class="text-lg sm:text-xl md:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 whitespace-nowrap">
-                    {{ formatCurrency(paidTotal) }}
-                </p>
-            </div>
-
-            <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 3 3 2 3 0 3 2-1.343 2-3 2m0-8c1.11 0 2.08 0.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- Refunded Total -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg dark:shadow-gray-800/30 p-4 sm:p-5 md:p-6 transform hover:scale-[1.02] transition-transform duration-300 border-l-4 border-rose-500">
-        <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
-                    Refunded Total
-                </p>
-                <p class="text-lg sm:text-xl md:text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 whitespace-nowrap">
-                    {{ formatCurrency(refundedTotal) }}
-                </p>
-            </div>
-
-            <div class="bg-gradient-to-r from-rose-500 to-pink-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
-                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
-                    stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 14l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z">
-                    </path>
-                </svg>
-            </div>
-        </div>
-    </div>
-
-</div>
-                
-
-
-                
+                            <div class="bg-gradient-to-r from-rose-500 to-pink-500 rounded-full p-2 sm:p-2.5 md:p-3 shadow-lg shrink-0">
+                                <svg class="w-5 h-5 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 14l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- ===== PAYMENT STATUS STATISTICS - Responsive ===== -->
                 <div
@@ -792,8 +800,7 @@ watch(storeLogo, () => {
                                     d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
                                 </path>
                             </svg>
-                            Payment Status Overview
-                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">(Active Orders)</span>
+                            Payment Status Overview                            <span class="text-[10px] sm:text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">(Active Orders)</span>
                         </h3>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
@@ -803,8 +810,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-yellow-800 dark:text-yellow-300 truncate">Pending</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{
-                                        paymentStatusStats.pending || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{ paymentStatusStats.pending || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -813,8 +819,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-green-800 dark:text-green-300 truncate">Paid</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{
-                                        paymentStatusStats.paid || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{ paymentStatusStats.paid || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -823,8 +828,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-red-800 dark:text-red-300 truncate">Failed</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{
-                                        paymentStatusStats.failed || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{ paymentStatusStats.failed || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -833,8 +837,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-gray-700 dark:text-gray-300 truncate">Refunded</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{
-                                        paymentStatusStats.refunded || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{ paymentStatusStats.refunded || 0 }}</span>
                                 </div>
                             </div>
                         </div>
@@ -864,8 +867,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-yellow-800 dark:text-yellow-300 truncate">Pending</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{
-                                        orderStatusStats.pending || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-yellow-600 dark:text-yellow-400 shrink-0">{{ orderStatusStats.pending || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -874,8 +876,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-blue-800 dark:text-blue-300 truncate">Processing</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-blue-600 dark:text-blue-400 shrink-0">{{
-                                        orderStatusStats.processing || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-blue-600 dark:text-blue-400 shrink-0">{{ orderStatusStats.processing || 0 }}</span>
                                 </div>
                             </div>
                             <div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-2 sm:p-3">
@@ -883,8 +884,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-purple-800 dark:text-purple-300 truncate">Shipped</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-purple-600 dark:text-purple-400 shrink-0">{{
-                                        orderStatusStats.shipped || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-purple-600 dark:text-purple-400 shrink-0">{{ orderStatusStats.shipped || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -893,8 +893,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-green-800 dark:text-green-300 truncate">Delivered</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{
-                                        orderStatusStats.delivered || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-green-600 dark:text-green-400 shrink-0">{{ orderStatusStats.delivered || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -903,8 +902,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-red-800 dark:text-red-300 truncate">Cancelled</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{
-                                        orderStatusStats.cancelled || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-red-600 dark:text-red-400 shrink-0">{{ orderStatusStats.cancelled || 0 }}</span>
                                 </div>
                             </div>
                             <div
@@ -913,8 +911,7 @@ watch(storeLogo, () => {
                                     <span
                                         class="text-[10px] sm:text-xs font-medium text-gray-700 dark:text-gray-300 truncate">Refunded</span>
                                     <span
-                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{
-                                        orderStatusStats.refunded || 0 }}</span>
+                                        class="text-base sm:text-lg md:text-xl font-bold text-gray-600 dark:text-gray-400 shrink-0">{{ orderStatusStats.refunded || 0 }}</span>
                                 </div>
                             </div>
                         </div>
@@ -975,7 +972,7 @@ watch(storeLogo, () => {
                 <!-- Orders Table - Fully Responsive -->
                 <div
                     class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg dark:shadow-gray-800/30 min-w-0 w-full">
-                    <!-- Mobile Card View -->
+                    <!-- Mobile Card View - সব তথ্য সহ -->
                     <div class="block sm:hidden">
                         <div v-if="orders.length === 0" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
                             <div class="text-4xl mb-2">📭</div>
@@ -983,50 +980,67 @@ watch(storeLogo, () => {
                             <p class="text-xs">Try adjusting your filters</p>
                         </div>
                         <div v-for="order in orders" :key="order.id"
-                            class="border-b border-gray-200 dark:border-gray-700 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"
+                            class="border-b border-gray-200 dark:border-gray-700 p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"
                             :class="{ 'opacity-60 bg-gray-50 dark:bg-gray-700/30': isTrashed(order) }">
+                            
+                            <!-- Order Header -->
                             <div class="flex items-start justify-between mb-2 gap-2">
                                 <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <span class="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">{{
-                                        order.order_number }}</span>
-                                    <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{
-                                        formatDate(order.created_at) }}</span>
+                                    <span class="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">{{ order.order_number }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ formatDate(order.created_at) }}</span>
                                 </div>
-                                <span v-if="isTrashed(order)"
-                                    class="shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
-                                    Deleted
-                                </span>
+                                <span v-if="isTrashed(order)" class="shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">Deleted</span>
                             </div>
 
+                            <!-- Customer Info -->
                             <div class="mb-2 min-w-0">
-                                <div class="text-sm font-medium text-gray-900 dark:text-white truncate">{{
-                                    order.full_name }}
-                                </div>
+                                <div class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ order.full_name }}</div>
                                 <div class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ order.email }}</div>
                                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ order.phone }}</div>
                             </div>
 
-                            <div class="flex items-center justify-between mb-2 gap-2">
-                                <div class="min-w-0">
-                                    <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{
-                                        formatCurrency(order.total) }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400 truncate" 
-                                         :title="getProductNames(order.items)">
-                                        {{ getProductNames(order.items) }}
+                            <!-- ✅ Products with Color & Size - Mobile View -->
+                            <div class="mb-2 bg-gray-50 dark:bg-gray-700/30 rounded-lg p-2">
+                                <div v-for="(item, index) in (typeof order.items === 'string' ? JSON.parse(order.items) : order.items)" 
+                                     :key="index" 
+                                     class="border-b border-gray-200 dark:border-gray-600 last:border-0 py-1.5">
+                                    <div class="text-xs font-medium text-gray-900 dark:text-white truncate">{{ item.product_name || 'Product' }}</div>
+                                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                                        <!-- ✅ Color - Mobile এ বড় -->
+                                        <span v-if="item.color" 
+                                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-bold shadow-sm">
+                                            <span class="w-2.5 h-2.5 rounded-full inline-block border border-white/50" 
+                                                  :style="{ backgroundColor: item.color.toLowerCase() }"></span>
+                                            🎨 {{ item.color }}
+                                        </span>
+                                        <span v-else class="text-xs text-gray-400 dark:text-gray-500">🎨 N/A</span>
+                                        
+                                        <!-- ✅ Size - Mobile এ বড় -->
+                                        <span v-if="item.size" 
+                                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 text-white text-xs font-bold shadow-sm">
+                                            📏 {{ item.size }}
+                                        </span>
+                                        <span v-else class="text-xs text-gray-400 dark:text-gray-500">📏 N/A</span>
+                                        
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">× {{ item.quantity || 1 }}</span>
+                                        <span class="text-xs font-semibold text-blue-600 dark:text-blue-400">{{ formatCurrency((item.price || 0) * (item.quantity || 1)) }}</span>
                                     </div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ getProductCount(order.items) }} product(s)
-                                    </div>
-                                </div>
-                                <div class="text-right shrink-0">
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">Sub: {{
-                                        formatCurrency(order.subtotal)
-                                        }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">Ship: {{
-                                        formatCurrency(order.shipping) }}</div>
                                 </div>
                             </div>
 
+                            <!-- Total & Subtotal -->
+                            <div class="flex items-center justify-between mb-2 gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ formatCurrency(order.total) }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Items: {{ getProductCount(order.items) }}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Sub: {{ formatCurrency(order.subtotal) }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Ship: {{ formatCurrency(order.shipping) }}</div>
+                                </div>
+                            </div>
+
+                            <!-- Status Badges -->
                             <div class="flex flex-wrap items-center gap-2 mb-3">
                                 <div class="flex items-center gap-1 min-w-0">
                                     <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Payment:</span>
@@ -1056,30 +1070,16 @@ watch(storeLogo, () => {
                                 </div>
                             </div>
 
+                            <!-- Actions -->
                             <div class="flex flex-wrap items-center gap-1">
-                                <button @click="openViewModal(order)"
-                                    class="px-2 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition">
-                                    View
-                                </button>
+                                <button @click="openViewModal(order)" class="px-2 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition">View</button>
                                 <template v-if="!isTrashed(order)">
-                                    <button @click="openEditModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">
-                                        Edit
-                                    </button>
-                                    <button @click="openDeleteModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">
-                                        Delete
-                                    </button>
+                                    <button @click="openEditModal(order)" class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">Edit</button>
+                                    <button @click="openDeleteModal(order)" class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">Delete</button>
                                 </template>
                                 <template v-else>
-                                    <button @click="openRestoreModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">
-                                        Restore
-                                    </button>
-                                    <button @click="openForceDeleteModal(order)"
-                                        class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">
-                                        P. Delete
-                                    </button>
+                                    <button @click="openRestoreModal(order)" class="px-2 py-1 text-xs font-medium text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition">Restore</button>
+                                    <button @click="openForceDeleteModal(order)" class="px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition">P. Delete</button>
                                 </template>
                             </div>
                         </div>
@@ -1102,9 +1102,10 @@ watch(storeLogo, () => {
                                         class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                         Total
                                     </th>
+                                    <!-- ✅ Products Column with Color & Size - বড় ও Highlighted -->
                                     <th scope="col"
-                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden lg:table-cell">
-                                        Products
+                                        class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden lg:table-cell min-w-[300px]">
+                                        Products (🎨 Color & 📏 Size)
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-2 lg:px-6 lg:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider hidden xl:table-cell">
@@ -1164,19 +1165,44 @@ watch(storeLogo, () => {
                                         <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">{{
                                             formatCurrency(order.total) }}</div>
                                         <div class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:block">Sub:
-                                            {{
-                                            formatCurrency(order.subtotal) }}</div>
+                                            {{ formatCurrency(order.subtotal) }}</div>
                                         <div class="text-[10px] text-gray-500 dark:text-gray-400 hidden sm:block">Ship:
-                                            {{
-                                            formatCurrency(order.shipping) }}</div>
+                                            {{ formatCurrency(order.shipping) }}</div>
                                     </td>
+                                    <!-- ✅ Products Column with Color & Size - বড় ও Highlighted -->
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 hidden lg:table-cell">
-                                        <div class="text-xs sm:text-sm text-gray-900 dark:text-white truncate max-w-[200px]" 
-                                             :title="getProductNames(order.items)">
-                                            {{ getProductNames(order.items) }}
-                                        </div>
-                                        <div class="text-[10px] text-gray-500 dark:text-gray-400">
-                                            {{ getProductCount(order.items) }} product(s)
+                                        <div class="space-y-2">
+                                            <div v-for="(item, index) in (typeof order.items === 'string' ? JSON.parse(order.items) : order.items)" 
+                                                 :key="index" 
+                                                 class="text-xs text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 last:border-0 pb-2 last:pb-0">
+                                                <div class="font-medium truncate max-w-[200px]" :title="item.product_name">
+                                                    {{ item.product_name || 'Product' }}
+                                                </div>
+                                                <div class="flex items-center gap-3 mt-1 flex-wrap">
+                                                    <!-- ✅ Color - বড় ও Highlighted -->
+                                                    <span v-if="item.color" 
+                                                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white text-sm font-bold shadow-md shadow-blue-500/30 border border-blue-400/30">
+                                                        <span class="w-3 h-3 rounded-full inline-block border-2 border-white/50" 
+                                                              :style="{ backgroundColor: item.color.toLowerCase() }"></span>
+                                                        🎨 {{ item.color }}
+                                                    </span>
+                                                    <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">🎨 Color: N/A</span>
+                                                    
+                                                    <!-- ✅ Size - বড় ও Highlighted -->
+                                                    <span v-if="item.size" 
+                                                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 text-white text-sm font-bold shadow-md shadow-purple-500/30 border border-purple-400/30">
+                                                        📏 {{ item.size }}
+                                                    </span>
+                                                    <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">📏 Size: N/A</span>
+                                                    
+                                                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                                                        × {{ item.quantity || 1 }}
+                                                    </span>
+                                                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                                        {{ formatCurrency((item.price || 0) * (item.quantity || 1)) }}
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                     <td class="px-3 py-2 lg:px-6 lg:py-4 whitespace-nowrap hidden xl:table-cell">
@@ -1351,21 +1377,39 @@ watch(storeLogo, () => {
                             </div>
                         </div>
 
-                        <!-- Products Section -->
+                        <!-- ✅ Products Section with Color & Size - বড় ও Highlighted -->
                         <div class="border-t border-gray-200 dark:border-gray-700 pt-3 sm:pt-4">
                             <h4 class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Products</h4>
                             <div class="space-y-2">
                                 <div v-if="selectedOrder?.items">
                                     <div v-for="(item, index) in (typeof selectedOrder.items === 'string' ? JSON.parse(selectedOrder.items) : selectedOrder.items)" 
                                          :key="index"
-                                        class="flex items-center justify-between py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-                                        <div class="flex-1 min-w-0 pr-2">
+                                        class="flex flex-col sm:flex-row sm:items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0 gap-1 sm:gap-2">
+                                        <div class="flex-1 min-w-0">
                                             <p class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
                                                 {{ item.product_name || 'Product' }}
                                             </p>
-                                            <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
-                                                {{ item.quantity || 0 }} × {{ formatCurrency(item.price || 0) }}
-                                            </p>
+                                            <div class="flex flex-wrap items-center gap-3 mt-1">
+                                                <!-- ✅ Color - বড় ও Highlighted -->
+                                                <span v-if="item.color" 
+                                                      class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white text-sm font-bold shadow-md shadow-blue-500/30 border border-blue-400/30">
+                                                    <span class="w-3 h-3 rounded-full inline-block border-2 border-white/50" 
+                                                          :style="{ backgroundColor: item.color.toLowerCase() }"></span>
+                                                    🎨 {{ item.color }}
+                                                </span>
+                                                <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">🎨 Color: N/A</span>
+                                                
+                                                <!-- ✅ Size - বড় ও Highlighted -->
+                                                <span v-if="item.size" 
+                                                      class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 text-white text-sm font-bold shadow-md shadow-purple-500/30 border border-purple-400/30">
+                                                    📏 {{ item.size }}
+                                                </span>
+                                                <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">📏 Size: N/A</span>
+                                                
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                                    × {{ item.quantity || 0 }}
+                                                </span>
+                                            </div>
                                         </div>
                                         <div class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white shrink-0">
                                             {{ formatCurrency((item.price || 0) * (item.quantity || 0)) }}

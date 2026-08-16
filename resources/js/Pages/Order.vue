@@ -438,7 +438,27 @@ const printInvoice = () => {
                                             </div>
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-white truncate">{{ item.product_name }}</p>
-                                                <p class="text-xs text-gray-500 dark:text-gray-400">Unit Price: {{ formatPrice(item.price || 0) }}</p>
+                                                
+                                                <!-- ✅ Color & Size - বড় ও Highlighted -->
+                                                <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                                                    <!-- Color - বড় ও Highlighted -->
+                                                    <span v-if="item.color" 
+                                                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white text-sm font-bold shadow-md shadow-blue-500/30 hover:shadow-lg hover:scale-105 transition-all duration-300 border border-blue-400/30">
+                                                        <span class="w-3 h-3 rounded-full inline-block border-2 border-white/50" 
+                                                              :style="{ backgroundColor: item.color.toLowerCase() }"></span>
+                                                        🎨 {{ item.color }}
+                                                    </span>
+                                                    <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">🎨 Color: N/A</span>
+                                                    
+                                                    <!-- Size - বড় ও Highlighted -->
+                                                    <span v-if="item.size" 
+                                                          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 text-white text-sm font-bold shadow-md shadow-purple-500/30 hover:shadow-lg hover:scale-105 transition-all duration-300 border border-purple-400/30">
+                                                        📏 {{ item.size }}
+                                                    </span>
+                                                    <span v-else class="text-sm text-gray-400 dark:text-gray-500 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg">📏 Size: N/A</span>
+                                                </div>
+                                                
+                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Unit Price: {{ formatPrice(item.price || 0) }}</p>
                                             </div>
                                             <p class="text-sm font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">
                                                 {{ formatPrice((item.price || 0) * (item.quantity || 0)) }}
@@ -652,14 +672,16 @@ const printInvoice = () => {
                                     </div>
                                 </div>
 
-                                <!-- Items Table -->
+                                <!-- Items Table with Color & Size -->
                                 <table class="invoice-table">
                                     <thead>
                                         <tr>
                                             <th>#</th>
                                             <th>Product</th>
+                                            <th>Color</th>
+                                            <th>Size</th>
                                             <th>Price</th>
-                                            <th>Quantity</th>
+                                            <th>Qty</th>
                                             <th>Total</th>
                                         </tr>
                                     </thead>
@@ -667,6 +689,18 @@ const printInvoice = () => {
                                         <tr v-for="(item, index) in parseItems(printOrder.items)" :key="item.id">
                                             <td>{{ index + 1 }}</td>
                                             <td>{{ item.product_name }}</td>
+                                            <td>
+                                                <span v-if="item.color" style="display:inline-flex;align-items:center;gap:4px;font-weight:bold;background:#dbeafe;padding:2px 10px;border-radius:6px;color:#1d4ed8;">
+                                                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.2);" 
+                                                          :style="{ backgroundColor: item.color.toLowerCase() }"></span>
+                                                    {{ item.color }}
+                                                </span>
+                                                <span v-else style="color:#9ca3af;">N/A</span>
+                                            </td>
+                                            <td>
+                                                <span v-if="item.size" style="font-weight:bold;background:#f3e8ff;padding:2px 10px;border-radius:6px;color:#7c3aed;">{{ item.size }}</span>
+                                                <span v-else style="color:#9ca3af;">N/A</span>
+                                            </td>
                                             <td>{{ formatPrice(item.price || 0) }}</td>
                                             <td>{{ item.quantity || 0 }}</td>
                                             <td>{{ formatPrice((item.price || 0) * (item.quantity || 0)) }}</td>
@@ -756,6 +790,11 @@ const printInvoice = () => {
 
 .animate-spin {
     animation: spin 1s linear infinite;
+}
+
+/* Color & Size Badge Styles */
+.invoice-table td span {
+    font-size: 14px;
 }
 
 /* Invoice styles */

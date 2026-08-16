@@ -217,7 +217,7 @@ const getCartQuantity = (productId) => {
 };
 
 // Cart functions with smooth feedback
-const addToCart = (product) => {
+const addToCart = (product, variant = null) => {
     const currentStock = getProductStock(product.id);
 
     if (currentStock === 0) {
@@ -227,27 +227,66 @@ const addToCart = (product) => {
 
     addedToCartFeedback.value[product.id] = true;
 
-    const existingItem = cartItems.value.find(item => item.id === product.id);
+    // Get color and size from variant or product
+    const color = variant?.color || product.color || null;
+    const size = variant?.size || product.size || null;
+
+    // 🔥 Debug logs
+    console.log('🛒 ADD TO CART - Product:', product.product_name);
+    console.log('🛒 ADD TO CART - Variant:', variant);
+    console.log('🛒 ADD TO CART - Color:', color);
+    console.log('🛒 ADD TO CART - Size:', size);
+
+    const existingItem = cartItems.value.find(item =>
+        item.id === product.id &&
+        item.variant_id === (variant?.id || null)
+    );
+
     if (existingItem) {
         if (existingItem.quantity < currentStock) {
             existingItem.quantity += 1;
             existingItem.stock = currentStock;
-            showToast(`${product.product_name} quantity updated!`, 'success');
+            // Update color and size if they changed
+            if (color) existingItem.color = color;
+            if (size) existingItem.size = size;
+
+            showToast(
+                `${product.product_name} quantity updated!`,
+                'success'
+            );
         } else {
-            showToast(`Sorry, only ${currentStock} items available in stock.`, 'error');
+            showToast(
+                `Sorry, only ${currentStock} items available in stock.`,
+                'error'
+            );
+
             addedToCartFeedback.value[product.id] = false;
             return;
         }
     } else {
-        cartItems.value.push({
+        const newItem = {
             id: product.id,
             product_name: product.product_name,
-            price: product.final_price || product.price,
+            price: variant?.price ?? product.final_price ?? product.price,
             main_image: product.main_image,
+
+            // Selected variant
+            variant_id: variant?.id || null,
+            color: color,  // color from variant
+            size: size,    // size from variant
+
             quantity: 1,
             stock: currentStock
-        });
-        showToast(`✨ ${product.product_name} added to cart!`, 'success');
+        };
+        
+        console.log('🛒 ADD TO CART - New Item:', newItem);
+        
+        cartItems.value.push(newItem);
+
+        showToast(
+            `✨ ${product.product_name} added to cart!`,
+            'success'
+        );
     }
 
     saveCart();
@@ -624,6 +663,10 @@ const getVariantColor = () => {
 
 const selectVariant = (variant) => {
     selectedVariant.value = variant;
+    // 🔥 Debug
+    console.log('🔍 SELECT VARIANT:', variant);
+    console.log('🔍 COLOR:', variant?.color);
+    console.log('🔍 SIZE:', variant?.size);
 };
 
 const isVariantSelected = (variant) => {
@@ -638,9 +681,27 @@ const proceedToCheckout = () => {
         return;
     }
 
-    if (selectedProduct.value) {
-        addToCart(selectedProduct.value);
+    if (!selectedProduct.value) {
+        return;
     }
+
+    // User selected variant না থাকলে checkout করতে দেবে না
+    if (!selectedVariant.value) {
+        showToast('Please select color and size', 'error');
+        return;
+    }
+
+    // 🔥 Debug
+    console.log('🚀 PROCEED TO CHECKOUT - Selected Variant:', selectedVariant.value);
+    console.log('🚀 PROCEED TO CHECKOUT - Color:', selectedVariant.value.color);
+    console.log('🚀 PROCEED TO CHECKOUT - Size:', selectedVariant.value.size);
+
+    // Add selected variant to cart
+    addToCart(
+        selectedProduct.value,
+        selectedVariant.value
+    );
+
     closeModal();
     router.get('/checkout');
 };

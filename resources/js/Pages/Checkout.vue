@@ -2,6 +2,7 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link, usePage, router } from '@inertiajs/vue3';
 import { ref, onMounted, computed } from 'vue';
+import axios from 'axios';
 
 const page = usePage();
 
@@ -32,15 +33,12 @@ const props = defineProps({
 
 // ========== ব্যাকএন্ড থেকে লোগো এবং স্টোর নাম ==========
 const storeLogo = computed(() => {
-    // Check if logo exists from backend (generalSettings)
     if (page.props.generalSettings?.store_logo) {
-        // Check if it already has 'storage/' prefix
         if (page.props.generalSettings.store_logo.startsWith('storage/')) {
             return '/' + page.props.generalSettings.store_logo;
         }
         return '/storage/' + page.props.generalSettings.store_logo;
     }
-    // Fallback to old prop or default
     return page.props.storeLogo || '/logo.jpeg';
 });
 
@@ -89,22 +87,18 @@ const isFreeShipping = computed(() => {
 
 // Calculate shipping cost based on delivery zone
 const shippingCost = computed(() => {
-    // Pickup
     if (formData.value.deliveryZone === 'pickup') {
         return 0;
     }
-
-    // Free Shipping
     if (isFreeShipping.value) {
         return 0;
     }
-
     return formData.value.deliveryZone === 'inside'
         ? deliveryCharges.value.inside
         : deliveryCharges.value.outside;
 });
 
-// Calculate total with shipping (no tax)
+// Calculate total with shipping
 const grandTotal = computed(() => {
     return cartTotal.value + shippingCost.value;
 });
@@ -198,7 +192,25 @@ const placeOrder = async () => {
 
     isSubmitting.value = true;
 
-    // Prepare order data
+    // ============================================
+    // 🔥 DEBUG: দেখুন cart items এ color এবং size আছে কিনা
+    // ============================================
+    console.log('🛒 Cart Items:', cartItems.value);
+    console.log('🛒 Cart Items with details:', cartItems.value.map(item => ({
+        id: item.id,
+        name: item.product_name,
+        color: item.color,
+        size: item.size,
+        hasColor: !!item.color,
+        hasSize: !!item.size
+    })));
+
+    // প্রথম item থেকে color এবং size নিন (যদি সব item এর same color/size থাকে)
+    const firstItem = cartItems.value[0];
+    const orderColor = firstItem?.color || null;
+    const orderSize = firstItem?.size || null;
+
+    // Prepare order data with color and size
     const orderData = {
         fullName: formData.value.fullName,
         email: formData.value.email,
@@ -216,15 +228,30 @@ const placeOrder = async () => {
             price: item.price,
             quantity: item.quantity,
             main_image: item.main_image,
+            color: item.color || null,
+            size: item.size || null,
         })),
         subtotal: cartTotal.value,
         shipping: shippingCost.value,
         total: grandTotal.value,
         deliveryTime: deliveryTime.value,
+        // ✅ এখানে color এবং size পাঠান
+        color: orderColor,   // Order level color
+        size: orderSize,     // Order level size
     };
 
+    // ============================================
+    // 🔥 DEBUG: দেখুন orderData তে color এবং size আছে কিনা
+    // ============================================
+    console.log('📦 Order Data:', orderData);
+    console.log('📦 Order Items with color/size:', orderData.items.map(item => ({
+        name: item.product_name,
+        color: item.color,
+        size: item.size
+    })));
+
     try {
-        // Send order to backend using web route
+        // Send order to backend
         const response = await axios.post('/place-order', orderData);
         
         if (response.data.success) {
@@ -241,7 +268,7 @@ const placeOrder = async () => {
             window.dispatchEvent(new Event('storage'));
         }
     } catch (error) {
-        console.error('Order placement error:', error);
+        console.error('❌ Order placement error:', error);
         alert('❌ Failed to place order. Please try again.');
     } finally {
         isSubmitting.value = false;
@@ -637,13 +664,21 @@ const closeModal = () => {
                                     </div>
                                 </div>
 
-                                <!-- Cart Items -->
+                                <!-- Cart Items with Color and Size Display -->
                                 <div class="space-y-2.5 sm:space-y-3 max-h-48 sm:max-h-56 md:max-h-60 overflow-y-auto custom-scrollbar pr-1">
                                     <div v-for="item in cartItems" :key="item.id" class="flex gap-2 sm:gap-3 py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
                                         <img :src="item.main_image || 'https://via.placeholder.com/50x50?text=Product'" class="w-10 h-10 sm:w-12 sm:h-12 object-cover rounded-lg shadow-sm">
                                         <div class="flex-1 min-w-0">
                                             <p class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">{{ item.product_name }}</p>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400">Qty: {{ item.quantity }}</p>
+                                            <div class="flex flex-wrap gap-1 mt-0.5">
+                                                <span v-if="item.color" class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">
+                                                    🎨 {{ item.color }}
+                                                </span>
+                                                <span v-if="item.size" class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">
+                                                    📏 {{ item.size }}
+                                                </span>
+                                            </div>
+                                            <p class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Qty: {{ item.quantity }}</p>
                                         </div>
                                         <p class="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">{{ formatPrice(item.price * item.quantity) }}</p>
                                     </div>

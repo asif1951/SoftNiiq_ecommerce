@@ -30,6 +30,8 @@ class Order extends Model
         'payment_status',
         'order_status',
         'items',
+        'color',
+        'size',
         'delivery_time'
     ];
 
