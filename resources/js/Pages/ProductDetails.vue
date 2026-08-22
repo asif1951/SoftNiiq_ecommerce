@@ -196,7 +196,20 @@ const getCartQuantity = (productId) => {
 // Add to cart function
 const addToCart = (product) => {
     const productImage = getProductMainImage(product);
-    const currentStock = product.stock_quantity || 0;
+    let currentStock = product.stock_quantity || 0;
+    let selectedColor = product.color || '';
+    let selectedSize = product.size || '';
+    let variantId = null;
+    let variantPrice = product.final_price || product.price;
+
+    // Check if variant is selected
+    if (selectedVariant.value) {
+        currentStock = selectedVariant.value.stock_quantity || 0;
+        selectedColor = selectedVariant.value.color || product.color || '';
+        selectedSize = selectedVariant.value.size || product.size || '';
+        variantId = selectedVariant.value.id;
+        variantPrice = selectedVariant.value.price || product.final_price || product.price;
+    }
 
     if (currentStock === 0) {
         showToast('Sorry, this product is out of stock!', 'error');
@@ -205,7 +218,7 @@ const addToCart = (product) => {
 
     addedToCartFeedback.value[product.id] = true;
 
-    const existingItem = cartItems.value.find(item => item.id === product.id);
+    const existingItem = cartItems.value.find(item => item.id === product.id && item.variant_id === variantId);
     if (existingItem) {
         if (existingItem.quantity < currentStock) {
             existingItem.quantity += 1;
@@ -219,11 +232,14 @@ const addToCart = (product) => {
     } else {
         cartItems.value.push({
             id: product.id,
+            variant_id: variantId,
             product_name: product.product_name,
-            price: product.final_price || product.price,
+            price: variantPrice,
             main_image: productImage,
             quantity: 1,
-            stock: currentStock
+            stock: currentStock,
+            color: selectedColor,
+            size: selectedSize
         });
         showToast(`✨ ${product.product_name} added to cart!`, 'success');
     }
@@ -617,7 +633,18 @@ const handleStorageChange = () => {
 const openOrderModal = (product) => {
     selectedProduct.value = product;
     if (product.variants && product.variants.length > 0) {
-        selectedVariant.value = product.variants[0];
+        // Use the already selected variant from the main page
+        if (selectedVariant.value) {
+            // Check if the selected variant belongs to this product
+            const exists = product.variants.some(v => v.id === selectedVariant.value.id);
+            if (exists) {
+                // Keep the current selection
+            } else {
+                selectedVariant.value = product.variants[0];
+            }
+        } else {
+            selectedVariant.value = product.variants[0];
+        }
     } else {
         selectedVariant.value = null;
     }
@@ -662,6 +689,7 @@ const getVariantColor = () => {
 
 const selectVariant = (variant) => {
     selectedVariant.value = variant;
+    quantity.value = 1;
 };
 
 const isVariantSelected = (variant) => {
@@ -694,6 +722,9 @@ onMounted(() => {
     loadStoredData();
     checkUserStatus();
     window.addEventListener('storage', handleStorageChange);
+
+    // Do NOT auto-select variant - keep product default values
+    // selectedVariant will remain null initially
 
     console.log('=== Component Mounted ===');
     console.log('isLoggedIn:', isLoggedIn.value);
@@ -771,20 +802,20 @@ const renderStars = (rating) => {
                             <!-- Thumbnail Images -->
                             <div v-if="thumbnailImages.length > 1" class="flex gap-2 overflow-x-auto pb-2">
                                 <div
-    v-for="(thumb, index) in thumbnailImages"
-    :key="thumb"
-    @click="changeImage(index)"
-    class="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-200 hover:opacity-80"
-    :class="currentImageIndex === index
-        ? 'border-blue-500 shadow-lg shadow-blue-500/30'
-        : 'border-transparent hover:border-gray-300'"
->
-    <img
-        :src="thumb"
-        :alt="`Product image ${index + 1}`"
-        class="w-full h-full object-cover"
-    >
-</div>
+                                    v-for="(thumb, index) in thumbnailImages"
+                                    :key="thumb"
+                                    @click="changeImage(index)"
+                                    class="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-200 hover:opacity-80"
+                                    :class="currentImageIndex === index
+                                        ? 'border-blue-500 shadow-lg shadow-blue-500/30'
+                                        : 'border-transparent hover:border-gray-300'"
+                                >
+                                    <img
+                                        :src="thumb"
+                                        :alt="`Product image ${index + 1}`"
+                                        class="w-full h-full object-cover"
+                                    >
+                                </div>
                             </div>
                         </div>
 
@@ -855,42 +886,60 @@ const renderStars = (rating) => {
                                     class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-1 sm:mb-2">
                                     Description</h3>
                                 <p class="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed whitespace-pre-line">
-    {{ product.long_description || product.short_description || 'No description available for this product.' }}
-</p>
+                                    {{ product.long_description || product.short_description || 'No description available for this product.' }}
+                                </p>
                             </div>
 
                             <!-- Variants -->
                             <div v-if="product.variants && product.variants.length > 0" class="mb-4 sm:mb-5 md:mb-6">
-                                <h3
-                                    class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-1 sm:mb-2">
-                                    Available Variants</h3>
+                                <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-2 sm:mb-3">
+                                    Available Variants
+                                </h3>
                                 <div class="flex flex-wrap gap-1.5 sm:gap-2">
-                                    <span v-for="variant in product.variants" :key="variant.id"
-                                        class="px-2 sm:px-3 py-1 sm:py-1.5 bg-gray-100 dark:bg-gray-700 rounded-lg text-xs sm:text-sm text-gray-700 dark:text-gray-300">
-                                        {{ variant.color || variant.size || 'Variant' }}
-                                    </span>
+                                    <button
+                                        v-for="variant in product.variants"
+                                        :key="variant.id"
+                                        type="button"
+                                        @click="selectVariant(variant)"
+                                        class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg border-2 text-xs sm:text-sm font-medium transition-all duration-300"
+                                        :class="[
+                                            selectedVariant && selectedVariant.id === variant.id
+                                                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 shadow-md'
+                                                : 'border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+                                        ]"
+                                    >
+                                        {{ variant.color }}
+                                        <span v-if="variant.color && variant.size"> - </span>
+                                        {{ variant.size }}
+                                    </button>
                                 </div>
                             </div>
 
-                            <!-- Product Specifications -->
+                            <!-- Product Specifications - Shows product default values first -->
                             <div class="mb-4 sm:mb-5 md:mb-6 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4">
-                                <div v-if="product.color" class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                <!-- Color - shows product.color (White) by default, updates when variant selected -->
+                                <div class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                                     <span class="text-xs text-gray-500 dark:text-gray-400">Color</span>
-                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">{{
-                                        product.color }}</p>
-                                </div>
-                                <div v-if="product.size" class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                                    <span class="text-xs text-gray-500 dark:text-gray-400">Size</span>
-                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">{{
-                                        product.size }}</p>
-                                </div>
-                                <div v-if="product.barcode"
-                                    class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                                    <span class="text-xs text-gray-500 dark:text-gray-400">Barcode</span>
-                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">{{
-                                        product.barcode }}</p>
+                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">
+                                        {{ selectedVariant && selectedVariant.color ? selectedVariant.color : product.color || 'N/A' }}
+                                    </p>
                                 </div>
 
+                                <!-- Size - shows product.size (M) by default, updates when variant selected -->
+                                <div class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Size</span>
+                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">
+                                        {{ selectedVariant && selectedVariant.size ? selectedVariant.size : product.size || 'N/A' }}
+                                    </p>
+                                </div>
+
+                                <!-- Barcode - shows product.barcode by default, updates when variant selected -->
+                                <div class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Barcode</span>
+                                    <p class="font-medium text-gray-900 dark:text-white text-sm sm:text-base">
+                                        {{ selectedVariant && selectedVariant.barcode ? selectedVariant.barcode : product.barcode || 'N/A' }}
+                                    </p>
+                                </div>
                             </div>
                             <div v-if="product.return_policy"
                                 class="p-2 sm:p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg mb-4">
@@ -1036,8 +1085,7 @@ const renderStars = (rating) => {
                                                         d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                                 </svg>
                                                 <span
-                                                    class="ml-0.5 sm:ml-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">({{
-                                                    review.rating }})</span>
+                                                    class="ml-0.5 sm:ml-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">({{ review.rating }})</span>
                                             </div>
                                         </div>
                                         <span class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
@@ -1268,7 +1316,6 @@ const renderStars = (rating) => {
                                     </div>
                                 </div>
 
-                                <!-- Action Buttons - Order Now with Cart Icon -->
                                 <!-- Action Buttons - Order Now with Cart Icon -->
                                 <div class="flex gap-2 mt-auto">
                                     <button @click="openOrderModal(relatedProduct)"
