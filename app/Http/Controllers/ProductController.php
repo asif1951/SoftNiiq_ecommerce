@@ -26,61 +26,61 @@ class ProductController extends Controller
             $bestSellerPage = $request->input('best_seller_page', 1);
             $featuredPage = $request->input('featured_page', 1);
             $perPage = 15;
-            
+
             // Get filter parameters
             $searchQuery = $request->input('search', '');
             $selectedCategory = $request->input('category', '');
             $priceRange = $request->input('price_range', 'all');
             $sortBy = $request->input('sort_by', 'newest');
-            
+
             // Build base query with relationships
             $query = Product::with([
-                'images' => function($query) {
+                'images' => function ($query) {
                     $query->orderBy('is_main', 'desc')->orderBy('order', 'asc');
                 },
                 'variants',
                 'categoryInfo',
                 'brandInfo'
             ]);
-            
+
             // Apply search filter
             if (!empty($searchQuery)) {
-                $query->where(function($q) use ($searchQuery) {
+                $query->where(function ($q) use ($searchQuery) {
                     $q->where('product_name', 'like', '%' . $searchQuery . '%')
-                      ->orWhere('sku', 'like', '%' . $searchQuery . '%')  // SKU দিয়েও সার্চ
-                      ->orWhere('barcode', 'like', '%' . $searchQuery . '%')
-                      ->orWhereHas('brandInfo', function($brandQuery) use ($searchQuery) {
-                          $brandQuery->where('name', 'like', '%' . $searchQuery . '%');
-                      })
-                      ->orWhereHas('categoryInfo', function($categoryQuery) use ($searchQuery) {
-                          $categoryQuery->where('name', 'like', '%' . $searchQuery . '%');
-                      });
+                        ->orWhere('sku', 'like', '%' . $searchQuery . '%')  // SKU দিয়েও সার্চ
+                        ->orWhere('barcode', 'like', '%' . $searchQuery . '%')
+                        ->orWhereHas('brandInfo', function ($brandQuery) use ($searchQuery) {
+                            $brandQuery->where('name', 'like', '%' . $searchQuery . '%');
+                        })
+                        ->orWhereHas('categoryInfo', function ($categoryQuery) use ($searchQuery) {
+                            $categoryQuery->where('name', 'like', '%' . $searchQuery . '%');
+                        });
                 });
             }
-            
+
             // Apply category filter
             if (!empty($selectedCategory)) {
-                $query->whereHas('categoryInfo', function($q) use ($selectedCategory) {
+                $query->whereHas('categoryInfo', function ($q) use ($selectedCategory) {
                     $q->where('name', $selectedCategory);
                 });
             }
-            
+
             // Apply price range filter
             if ($priceRange !== 'all') {
                 $priceParts = explode('-', $priceRange);
                 if (count($priceParts) === 2) {
                     $minPrice = (float) $priceParts[0];
                     $maxPrice = (float) $priceParts[1];
-                    $query->where(function($q) use ($minPrice, $maxPrice) {
+                    $query->where(function ($q) use ($minPrice, $maxPrice) {
                         $q->whereBetween('final_price', [$minPrice, $maxPrice])
-                          ->orWhere(function($subQ) use ($minPrice, $maxPrice) {
-                              $subQ->where('discount_percent', 0)
-                                   ->whereBetween('price', [$minPrice, $maxPrice]);
-                          });
+                            ->orWhere(function ($subQ) use ($minPrice, $maxPrice) {
+                                $subQ->where('discount_percent', 0)
+                                    ->whereBetween('price', [$minPrice, $maxPrice]);
+                            });
                     });
                 }
             }
-            
+
             // Apply sorting
             switch ($sortBy) {
                 case 'price-low':
@@ -97,34 +97,34 @@ class ProductController extends Controller
                     $query->orderBy('created_at', 'desc');
                     break;
             }
-            
+
             // Get all products with filters applied
             $allProducts = $query->get();
-            
+
             // Process each product to add computed fields
-            $processedProducts = $allProducts->map(function($product) {
+            $processedProducts = $allProducts->map(function ($product) {
                 // Calculate final price if not already set
                 if ($product->discount_percent > 0 && $product->final_price == 0) {
                     $product->final_price = $product->price - (($product->price * $product->discount_percent) / 100);
                 }
-                
+
                 // Set main image URL
                 $product->main_image = $product->main_image_url;
-                
+
                 // Get average rating for this product using Review model
                 $product->average_rating = Review::getAverageRating($product->id);
                 $product->total_reviews = Review::getTotalReviews($product->id);
-                
+
                 // Add category name to product
                 $product->category_name = $product->categoryInfo?->name;
-                
+
                 // Add brand name to product
                 $product->brand_name = $product->brandInfo?->name;
-                
+
                 // Add profit calculations
                 $product->profit_amount = $product->profit_amount;
                 $product->profit_margin_percentage = $product->profit_margin_percentage;
-                
+
                 return $product;
             });
 
@@ -132,11 +132,11 @@ class ProductController extends Controller
             // BEST SELLER: Products from orders (most ordered)
             // =============================================
             $bestSellerProductIds = $this->getBestSellerProductIds();
-            
+
             // Filter best seller products
-            $bestSellerProducts = $processedProducts->filter(function($product) use ($bestSellerProductIds) {
+            $bestSellerProducts = $processedProducts->filter(function ($product) use ($bestSellerProductIds) {
                 return in_array($product->id, $bestSellerProductIds);
-            })->sortBy(function($product) use ($bestSellerProductIds) {
+            })->sortBy(function ($product) use ($bestSellerProductIds) {
                 // Sort by order count (higher first)
                 return -array_search($product->id, $bestSellerProductIds);
             })->values();
@@ -144,15 +144,15 @@ class ProductController extends Controller
             // =============================================
             // FLASH SALE: All products with discount > 0
             // =============================================
-            $flashSaleProducts = $processedProducts->filter(function($product) {
+            $flashSaleProducts = $processedProducts->filter(function ($product) {
                 return $product->discount_percent > 0;
             })->values();
 
             // =============================================
-            // NEW ARRIVAL: Products created within last 30 days
+            // NEW ARRIVAL: Products created within last 90 days
             // =============================================
-            $oneMonthAgo = Carbon::now()->subDays(30);
-            $newArrivalProducts = $processedProducts->filter(function($product) use ($oneMonthAgo) {
+            $oneMonthAgo = Carbon::now()->subDays(90);
+            $newArrivalProducts = $processedProducts->filter(function ($product) use ($oneMonthAgo) {
                 return $product->created_at >= $oneMonthAgo;
             })->values();
 
@@ -162,26 +162,26 @@ class ProductController extends Controller
             $flashSaleIds = $flashSaleProducts->pluck('id')->toArray();
             $newArrivalIds = $newArrivalProducts->pluck('id')->toArray();
             $bestSellerIds = $bestSellerProducts->pluck('id')->toArray();
-            
-            $featuredProducts = $processedProducts->filter(function($product) use ($flashSaleIds, $newArrivalIds, $bestSellerIds) {
-                return !in_array($product->id, $flashSaleIds) && 
-                       !in_array($product->id, $newArrivalIds) &&
-                       !in_array($product->id, $bestSellerIds);
+
+            $featuredProducts = $processedProducts->filter(function ($product) use ($flashSaleIds, $newArrivalIds, $bestSellerIds) {
+                return !in_array($product->id, $flashSaleIds) &&
+                    !in_array($product->id, $newArrivalIds) &&
+                    !in_array($product->id, $bestSellerIds);
             })->values();
 
             // =============================================
             // APPLY PAGINATION ON EACH SECTION
             // =============================================
-            
+
             // Flash Sale Pagination
             $flashSalePaginated = $this->paginateCollection($flashSaleProducts, $perPage, $flashSalePage, 'flash_sale_page');
-            
+
             // New Arrival Pagination
             $newArrivalPaginated = $this->paginateCollection($newArrivalProducts, $perPage, $newArrivalPage, 'new_arrival_page');
-            
+
             // Best Seller Pagination
             $bestSellerPaginated = $this->paginateCollection($bestSellerProducts, $perPage, $bestSellerPage, 'best_seller_page');
-            
+
             // Featured Products Pagination
             $featuredPaginated = $this->paginateCollection($featuredProducts, $perPage, $featuredPage, 'featured_page');
 
@@ -209,7 +209,7 @@ class ProductController extends Controller
                     'sort_by' => $sortBy
                 ]
             ]);
-            
+
             return Inertia::render('Welcome', [
                 'products' => $processedProducts->values()->toArray(),
                 'flashSaleProducts' => $flashSalePaginated['data'],
@@ -221,13 +221,13 @@ class ProductController extends Controller
                 'regularProducts' => $featuredPaginated['data'],
                 'featuredPagination' => $featuredPaginated['pagination'],
                 'categories' => $categoryTree,
-                
+
                 'heroSliders' => $heroSliders,
                 'sliderSettings' => [
                     'auto_play_enabled' => $sliderSettings->auto_play_enabled ?? true,
                     'auto_play_interval' => $sliderSettings->auto_play_interval ?? 4000,
                 ],
-                
+
                 'filters' => [
                     'search' => $searchQuery,
                     'category' => $selectedCategory,
@@ -239,10 +239,9 @@ class ProductController extends Controller
                 'laravelVersion' => app()->version(),
                 'phpVersion' => phpversion(),
             ]);
-            
         } catch (\Exception $e) {
             Log::error('Product index error: ' . $e->getMessage());
-            
+
             return Inertia::render('Welcome', [
                 'products' => [],
                 'flashSaleProducts' => [],
@@ -254,13 +253,13 @@ class ProductController extends Controller
                 'regularProducts' => [],
                 'featuredPagination' => null,
                 'categories' => [],
-                
+
                 'heroSliders' => [],
                 'sliderSettings' => [
                     'auto_play_enabled' => true,
                     'auto_play_interval' => 4000,
                 ],
-                
+
                 'filters' => [
                     'search' => '',
                     'category' => '',
@@ -284,9 +283,9 @@ class ProductController extends Controller
         $total = $collection->count();
         $lastPage = max(1, ceil($total / $perPage));
         $currentPage = max(1, min($currentPage, $lastPage));
-        
+
         $data = $collection->slice(($currentPage - 1) * $perPage, $perPage)->values();
-        
+
         return [
             'data' => $data->toArray(),
             'pagination' => [
@@ -310,11 +309,11 @@ class ProductController extends Controller
         try {
             // Get all orders with their items
             $orders = Order::where('order_status', '!=', 'cancelled')
-                          ->where('order_status', '!=', 'pending')
-                          ->get();
-            
+                ->where('order_status', '!=', 'pending')
+                ->get();
+
             $productCount = [];
-            
+
             foreach ($orders as $order) {
                 $items = json_decode($order->items, true);
                 if (is_array($items)) {
@@ -330,18 +329,17 @@ class ProductController extends Controller
                     }
                 }
             }
-            
+
             // Sort by count (highest first) and return only IDs
             arsort($productCount);
-            
+
             return array_keys($productCount);
-            
         } catch (\Exception $e) {
             Log::error('Error getting best seller products: ' . $e->getMessage());
             return [];
         }
     }
-    
+
     /**
      * Build category tree with proper indentation
      */
@@ -354,7 +352,7 @@ class ProductController extends Controller
                 $category->display_name = $level > 0 ? $indent . $category->name : $category->name;
                 $category->level = $level;
                 $result[] = $category;
-                
+
                 // Get children
                 $children = $this->buildCategoryTree($categories, $category->id, $level + 1);
                 $result = array_merge($result, $children);
@@ -362,25 +360,25 @@ class ProductController extends Controller
         }
         return $result;
     }
-    
+
     public function create()
     {
         return Inertia::render('AddProduct');
     }
-    
+
     public function getProducts(Request $request)
     {
         try {
             $query = Product::query();
-            
+
             if ($request->filled('search')) {
-                $query->where(function($q) use ($request) {
+                $query->where(function ($q) use ($request) {
                     $q->where('product_name', 'like', '%' . $request->search . '%')
-                      ->orWhere('sku', 'like', '%' . $request->search . '%')
-                      ->orWhere('barcode', 'like', '%' . $request->search . '%');
+                        ->orWhere('sku', 'like', '%' . $request->search . '%')
+                        ->orWhere('barcode', 'like', '%' . $request->search . '%');
                 });
             }
-            
+
             if ($request->filled('category')) {
                 $categoryId = $request->category;
                 if (is_numeric($categoryId)) {
@@ -392,33 +390,33 @@ class ProductController extends Controller
                     }
                 }
             }
-            
+
             if ($request->filled('brand')) {
                 $query->where('brand', $request->brand);
             }
-            
+
             if ($request->filled('min_price')) {
                 $query->where('final_price', '>=', $request->min_price);
             }
-            
+
             if ($request->filled('max_price')) {
                 $query->where('final_price', '<=', $request->max_price);
             }
-            
+
             $products = $query->with([
                 'images',
                 'variants',
                 'categoryInfo',
                 'brandInfo'
             ])->orderBy('created_at', 'desc')->get();
-            
+
             foreach ($products as $product) {
                 if ($product->discount_percent > 0) {
                     $product->final_price = $product->price - (($product->price * $product->discount_percent) / 100);
                 } else {
                     $product->final_price = $product->price;
                 }
-                
+
                 if ($product->images && $product->images->count() > 0) {
                     $mainImage = $product->images->where('is_main', 1)->first();
                     if ($mainImage) {
@@ -429,20 +427,20 @@ class ProductController extends Controller
                 } else {
                     $product->image_url = null;
                 }
-                
+
                 $product->main_image = $product->image_url;
-                
+
                 $product->average_rating = Review::getAverageRating($product->id);
                 $product->total_reviews = Review::getTotalReviews($product->id);
-                
+
                 $product->category_name = $product->categoryInfo?->name;
                 $product->brand_name = $product->brandInfo?->name;
-                
+
                 // Add profit calculations
                 $product->profit_amount = $product->profit_amount;
                 $product->profit_margin_percentage = $product->profit_margin_percentage;
             }
-            
+
             return response()->json([
                 'success' => true,
                 'products' => $products
@@ -455,33 +453,33 @@ class ProductController extends Controller
             ], 500);
         }
     }
-    
+
     public function store(Request $request)
     {
         try {
             Log::info('Product store started', $request->all());
-            
+
             $finalPrice = $request->price;
             if ($request->discount_percent && $request->discount_percent > 0) {
                 $discountAmount = ($request->price * $request->discount_percent) / 100;
                 $finalPrice = $request->price - $discountAmount;
             }
-            
+
             // SKU অটো-জেনারেট করুন যদি ইউজার SKU না দেয়
             $sku = $request->sku;
             if (empty($sku)) {
                 $sku = Product::generateSku($request->product_name, $request->category);
             }
-            
+
             // Cost Price এবং Profit Margin হিসাব করুন
             $costPrice = $request->cost_price ?? 0;
             $profitMargin = 0;
-            
+
             if ($costPrice > 0 && $request->price > 0) {
                 $profit = $request->price - $costPrice;
                 $profitMargin = ($profit / $costPrice) * 100;
             }
-            
+
             $product = Product::create([
                 'product_name' => $request->product_name,
                 'category' => $request->category,
@@ -500,13 +498,13 @@ class ProductController extends Controller
                 'sku' => $sku,
                 'final_price' => $finalPrice
             ]);
-            
+
             Log::info('Product created', ['id' => $product->id, 'sku' => $product->sku]);
-            
+
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $index => $image) {
                     $path = $image->store('products', 'public');
-                    
+
                     ProductImage::create([
                         'product_id' => $product->id,
                         'image_path' => $path,
@@ -515,7 +513,7 @@ class ProductController extends Controller
                     ]);
                 }
             }
-            
+
             if ($request->variants) {
                 $variants = json_decode($request->variants, true);
                 if (is_array($variants)) {
@@ -523,7 +521,7 @@ class ProductController extends Controller
                         if (!empty($variant['color']) || !empty($variant['size']) || !empty($variant['stock_quantity'])) {
                             $variantSku = $variant['sku'] ?? $product->sku . '-' . ($variant['color'] ?? '') . ($variant['size'] ?? '');
                             $variantCostPrice = $variant['cost_price'] ?? $costPrice;
-                            
+
                             ProductVariant::create([
                                 'product_id' => $product->id,
                                 'color' => $variant['color'] ?? null,
@@ -537,52 +535,51 @@ class ProductController extends Controller
                     }
                 }
             }
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Product created successfully!',
                 'product' => $product
             ]);
-            
         } catch (\Exception $e) {
             Log::error('Product store error: ' . $e->getMessage());
             Log::error($e->getTraceAsString());
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
             ], 500);
         }
     }
-    
+
     public function update(Request $request, $id)
     {
         try {
             Log::info('Product update started', ['id' => $id]);
-            
+
             $product = Product::findOrFail($id);
-            
+
             $finalPrice = $request->price;
             if ($request->discount_percent && $request->discount_percent > 0) {
                 $discountAmount = ($request->price * $request->discount_percent) / 100;
                 $finalPrice = $request->price - $discountAmount;
             }
-            
+
             // SKU অটো-জেনারেট করুন যদি ইউজার SKU না দেয়
             $sku = $request->sku;
             if (empty($sku)) {
                 $sku = Product::generateSku($request->product_name, $request->category);
             }
-            
+
             // Cost Price এবং Profit Margin হিসাব করুন
             $costPrice = $request->cost_price ?? 0;
             $profitMargin = 0;
-            
+
             if ($costPrice > 0 && $request->price > 0) {
                 $profit = $request->price - $costPrice;
                 $profitMargin = ($profit / $costPrice) * 100;
             }
-            
+
             $product->update([
                 'product_name' => $request->product_name,
                 'category' => $request->category,
@@ -601,7 +598,7 @@ class ProductController extends Controller
                 'sku' => $sku,
                 'final_price' => $finalPrice
             ]);
-            
+
             if ($request->deleted_images) {
                 $deletedImages = json_decode($request->deleted_images, true);
                 if (!empty($deletedImages)) {
@@ -616,14 +613,14 @@ class ProductController extends Controller
                     }
                 }
             }
-            
+
             if ($request->hasFile('images')) {
                 $currentImageCount = ProductImage::where('product_id', $product->id)->count();
-                
+
                 foreach ($request->file('images') as $index => $image) {
                     $path = $image->store('products', 'public');
                     $isMain = ($currentImageCount === 0 && $index === 0);
-                    
+
                     ProductImage::create([
                         'product_id' => $product->id,
                         'image_path' => $path,
@@ -632,9 +629,9 @@ class ProductController extends Controller
                     ]);
                 }
             }
-            
+
             ProductVariant::where('product_id', $product->id)->delete();
-            
+
             if ($request->variants) {
                 $variants = json_decode($request->variants, true);
                 if (is_array($variants)) {
@@ -642,7 +639,7 @@ class ProductController extends Controller
                         if (!empty($variant['color']) || !empty($variant['size']) || !empty($variant['stock_quantity'])) {
                             $variantSku = $variant['sku'] ?? $product->sku . '-' . ($variant['color'] ?? '') . ($variant['size'] ?? '');
                             $variantCostPrice = $variant['cost_price'] ?? $costPrice;
-                            
+
                             ProductVariant::create([
                                 'product_id' => $product->id,
                                 'color' => $variant['color'] ?? null,
@@ -656,28 +653,27 @@ class ProductController extends Controller
                     }
                 }
             }
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Product updated successfully!',
                 'product' => $product
             ]);
-            
         } catch (\Exception $e) {
             Log::error('Product update error: ' . $e->getMessage());
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
             ], 500);
         }
     }
-    
+
     public function destroy($id)
     {
         try {
             $product = Product::findOrFail($id);
-            
+
             $images = ProductImage::where('product_id', $id)->get();
             foreach ($images as $image) {
                 if (Storage::disk('public')->exists($image->image_path)) {
@@ -685,18 +681,17 @@ class ProductController extends Controller
                 }
                 $image->delete();
             }
-            
+
             ProductVariant::where('product_id', $id)->delete();
             $product->delete();
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Product deleted successfully!'
             ]);
-            
         } catch (\Exception $e) {
             Log::error('Product delete error: ' . $e->getMessage());
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Error: ' . $e->getMessage()
