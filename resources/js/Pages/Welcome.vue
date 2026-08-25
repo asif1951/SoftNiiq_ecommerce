@@ -1010,100 +1010,461 @@ window.updateCartWithLatestStock = updateCartWithLatestStock;
                     </div>
                 </div>
 
-                <!-- Filters Bar with Search Input -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-3 sm:p-4 md:p-5 mb-6 sm:mb-8 md:mb-10 w-full">
-                    <div class="flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-6 items-stretch lg:items-center justify-between">
-                        <!-- Search Input -->
-                        <div class="flex-1 min-w-[200px]">
-                            <div class="relative">
-                                <input
-                                    v-model="searchQuery"
-                                    type="text"
-                                    placeholder="Search products by name, brand or category..."
-                                    class="w-full px-4 py-2.5 pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                                />
-                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                                <button
-                                    v-if="searchQuery"
-                                    @click="searchQuery = ''"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
+                <!-- ============================================================
+     FULLY RESPONSIVE FILTER BAR
+============================================================= -->
+<div
+    class="w-full
+           bg-white dark:bg-gray-800
+           rounded-xl
+           shadow-md
+           border border-gray-200 dark:border-gray-700
+           p-3 sm:p-4
+           mb-6 sm:mb-8"
+>
+    <div
+        class="
+            /* Mobile */
+            grid
+            grid-cols-2
+            gap-2
 
-                        <div class="flex flex-wrap gap-2 sm:gap-3 items-center">
-                            <select
-                                v-model="selectedCategory"
-                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                            >
-                                <option value="">All Categories</option>
-                                <option
-                                    v-for="category in categories"
-                                    :key="category.id"
-                                    :value="category.name"
-                                    :style="{ paddingLeft: (category.level || 0) * 15 + 'px' }"
-                                >
-                                    {{ category.display_name || category.name }}
-                                </option>
-                            </select>
+            /* Tablet */
+            sm:grid-cols-4
 
-                            <select
-                                v-model="priceRange"
-                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                            >
-                                <option value="all">All Prices</option>
-                                <option value="0-50">BDT 0 - 50</option>
-                                <option value="50-100">BDT 50 - 100</option>
-                                <option value="100-200">BDT 100 - 200</option>
-                                <option value="200-500">BDT 200 - 500</option>
-                                <option value="500-999999">BDT 500+</option>
-                            </select>
+            /* Laptop / Desktop */
+            lg:grid-cols-[minmax(220px,1fr)_auto_auto_auto_40px_auto_36px]
+            lg:items-center
+            lg:gap-2
 
-                            <select
-                                v-model="sortBy"
-                                class="px-2 sm:px-3 md:px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                            >
-                                <option value="newest">Newest First</option>
-                                <option value="price-low">Price: Low to High</option>
-                                <option value="price-high">Price: High to Low</option>
-                                <option value="name">Name A-Z</option>
-                            </select>
+            /* Large Desktop */
+            xl:grid-cols-[minmax(300px,1fr)_150px_120px_135px_40px_auto_36px]
+            xl:gap-2.5
+        "
+    >
 
-                            <!-- Clear Filters Button -->
-                            <button
-                                @click="searchQuery = ''; selectedCategory = ''; priceRange = 'all'; sortBy = 'newest'"
-                                class="px-3 sm:px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-300 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5"
-                                title="Clear all filters"
-                            >
-                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                                <span class="hidden xs:inline">Clear</span>
-                            </button>
-                        </div>
+        <!-- ====================================================
+             SEARCH
+        ===================================================== -->
+        <div
+            class="
+                relative
+                col-span-2
+                sm:col-span-4
+                lg:col-span-1
+                w-full
+                min-w-0
+            "
+        >
+            <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Search products by name, brand or category..."
+                class="
+                    w-full
+                    h-10 sm:h-11
 
-                        <div class="flex gap-2 sm:gap-3 items-center justify-between lg:justify-end">
-                            <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                Showing <span class="font-semibold text-blue-600 dark:text-blue-400">{{ allProducts.length }}</span> products
-                            </div>
-                            <button
-                                @click="refreshProducts"
-                                class="p-1.5 sm:p-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
-                                title="Refresh products"
-                            >
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                    px-4
+                    pl-9
+                    pr-9
+
+                    rounded-lg
+
+                    border border-gray-300
+                    dark:border-gray-600
+
+                    bg-white
+                    dark:bg-gray-700
+
+                    text-gray-900
+                    dark:text-white
+
+                    text-xs sm:text-sm
+
+                    placeholder:text-gray-400
+
+                    focus:ring-2
+                    focus:ring-blue-500/30
+
+                    focus:border-blue-500
+
+                    outline-none
+
+                    transition-all
+                "
+            />
+
+            <!-- Search icon -->
+            <svg
+                class="
+                    absolute
+                    left-3
+                    top-1/2
+                    -translate-y-1/2
+
+                    w-4
+                    h-4
+
+                    text-gray-400
+
+                    pointer-events-none
+                "
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+            </svg>
+
+            <!-- Clear search -->
+            <button
+                v-if="searchQuery"
+                @click="searchQuery = ''"
+                type="button"
+                class="
+                    absolute
+                    right-2.5
+                    top-1/2
+                    -translate-y-1/2
+
+                    w-6
+                    h-6
+
+                    flex
+                    items-center
+                    justify-center
+
+                    rounded-full
+
+                    text-gray-400
+                    hover:text-gray-700
+                    dark:hover:text-white
+
+                    hover:bg-gray-100
+                    dark:hover:bg-gray-600
+
+                    transition-all
+                "
+            >
+                <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"
+                    />
+                </svg>
+            </button>
+        </div>
+
+
+        <!-- ====================================================
+             CATEGORY
+        ===================================================== -->
+        <select
+            v-model="selectedCategory"
+            class="
+                w-full
+                min-w-0
+
+                h-10 sm:h-11
+
+                px-2.5 sm:px-3
+
+                rounded-lg
+
+                border border-gray-300
+                dark:border-gray-600
+
+                bg-white
+                dark:bg-gray-700
+
+                text-gray-900
+                dark:text-white
+
+                text-xs sm:text-sm
+
+                focus:ring-2
+                focus:ring-blue-500/30
+
+                focus:border-blue-500
+
+                outline-none
+
+                cursor-pointer
+            "
+        >
+            <option value="">All Categories</option>
+
+            <option
+                v-for="category in categories"
+                :key="category.id"
+                :value="category.name"
+                :style="{
+                    paddingLeft: (category.level || 0) * 15 + 'px'
+                }"
+            >
+                {{ category.display_name || category.name }}
+            </option>
+        </select>
+
+
+        <!-- ====================================================
+             PRICE
+        ===================================================== -->
+        <select
+            v-model="priceRange"
+            class="
+                w-full
+                min-w-0
+
+                h-10 sm:h-11
+
+                px-2.5 sm:px-3
+
+                rounded-lg
+
+                border border-gray-300
+                dark:border-gray-600
+
+                bg-white
+                dark:bg-gray-700
+
+                text-gray-900
+                dark:text-white
+
+                text-xs sm:text-sm
+
+                focus:ring-2
+                focus:ring-blue-500/30
+
+                focus:border-blue-500
+
+                outline-none
+
+                cursor-pointer
+            "
+        >
+            <option value="all">All Prices</option>
+            <option value="0-50">BDT 0 - 50</option>
+            <option value="50-100">BDT 50 - 100</option>
+            <option value="100-200">BDT 100 - 200</option>
+            <option value="200-500">BDT 200 - 500</option>
+            <option value="500-999999">BDT 500+</option>
+        </select>
+
+
+        <!-- ====================================================
+             SORT
+        ===================================================== -->
+        <select
+            v-model="sortBy"
+            class="
+                w-full
+                min-w-0
+
+                h-10 sm:h-11
+
+                px-2.5 sm:px-3
+
+                rounded-lg
+
+                border border-gray-300
+                dark:border-gray-600
+
+                bg-white
+                dark:bg-gray-700
+
+                text-gray-900
+                dark:text-white
+
+                text-xs sm:text-sm
+
+                focus:ring-2
+                focus:ring-blue-500/30
+
+                focus:border-blue-500
+
+                outline-none
+
+                cursor-pointer
+            "
+        >
+            <option value="newest">Newest First</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="name">Name A-Z</option>
+        </select>
+
+
+        <!-- ====================================================
+             CLEAR
+        ===================================================== -->
+        <button
+            @click="
+                searchQuery = '';
+                selectedCategory = '';
+                priceRange = 'all';
+                sortBy = 'newest'
+            "
+            type="button"
+            title="Clear all filters"
+            class="
+                w-full
+                lg:w-10
+
+                h-10 sm:h-11
+
+                px-3 lg:px-0
+
+                rounded-lg
+
+                bg-red-500
+                hover:bg-red-600
+                active:bg-red-700
+
+                text-white
+
+                flex
+                items-center
+                justify-center
+
+                gap-1.5
+
+                text-xs sm:text-sm
+                font-medium
+
+                transition-all
+
+                flex-shrink-0
+            "
+        >
+            <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                />
+            </svg>
+
+            <span class="lg:hidden">
+                Clear
+            </span>
+        </button>
+
+
+        <!-- ====================================================
+             PRODUCT COUNT
+        ===================================================== -->
+        <div
+            class="
+                col-span-1
+                sm:col-span-2
+                lg:col-span-1
+
+                flex
+                items-center
+                justify-center
+                lg:justify-end
+
+                text-xs sm:text-sm
+
+                text-gray-500
+                dark:text-gray-400
+
+                whitespace-nowrap
+
+                min-w-0
+            "
+        >
+            Showing
+
+            <span
+                class="
+                    mx-1
+                    font-semibold
+
+                    text-blue-600
+                    dark:text-blue-400
+                "
+            >
+                {{ allProducts.length }}
+            </span>
+
+            products
+        </div>
+
+
+        <!-- ====================================================
+             REFRESH
+        ===================================================== -->
+        <button
+            @click="refreshProducts"
+            type="button"
+            title="Refresh products"
+            class="
+                col-span-1
+                sm:col-span-2
+                lg:col-span-1
+
+                w-8
+                h-8
+                lg:w-9
+                lg:h-9
+
+                justify-self-end
+
+                flex
+                items-center
+                justify-center
+
+                rounded-full
+
+                text-gray-500
+                dark:text-gray-400
+
+                hover:text-blue-600
+                dark:hover:text-blue-400
+
+                hover:bg-gray-100
+                dark:hover:bg-gray-700
+
+                transition-all
+            "
+        >
+            <svg
+                class="w-4 h-4 sm:w-5 sm:h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+            </svg>
+        </button>
+
+    </div>
+</div>
 
                 <!-- ============================================================ -->
                 <!-- FLASH SALE SECTION WITH BACKEND PAGINATION -->
